@@ -409,6 +409,70 @@ importers:
         specifier: 1.63.0
         version: 1.63.0
 
+  tools/all-in-one:
+    dependencies:
+      '@modaragna/attendance-service':
+        specifier: workspace:*
+        version: link:../../services/attendance-service
+      '@modaragna/campus-service':
+        specifier: workspace:*
+        version: link:../../services/campus-service
+      '@modaragna/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@modaragna/energy-service':
+        specifier: workspace:*
+        version: link:../../services/energy-service
+      '@modaragna/externals-sim':
+        specifier: workspace:*
+        version: link:../../services/externals-sim
+      '@modaragna/lecture-service':
+        specifier: workspace:*
+        version: link:../../services/lecture-service
+      '@modaragna/minutes-service':
+        specifier: workspace:*
+        version: link:../../services/minutes-service
+      '@modaragna/notification-service':
+        specifier: workspace:*
+        version: link:../../services/notification-service
+      '@modaragna/occupancy-service':
+        specifier: workspace:*
+        version: link:../../services/occupancy-service
+      '@modaragna/prediction-service':
+        specifier: workspace:*
+        version: link:../../services/prediction-service
+      '@modaragna/report-service':
+        specifier: workspace:*
+        version: link:../../services/report-service
+      '@modaragna/search-service':
+        specifier: workspace:*
+        version: link:../../services/search-service
+      '@modaragna/seed':
+        specifier: workspace:*
+        version: link:../seed
+      '@modaragna/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      '@modaragna/timetable-service':
+        specifier: workspace:*
+        version: link:../../services/timetable-service
+      '@modaragna/twin-service':
+        specifier: workspace:*
+        version: link:../../services/twin-service
+      '@modaragna/user-service':
+        specifier: workspace:*
+        version: link:../../services/user-service
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+
   tools/seed:
     dependencies:
       '@modaragna/contracts':
