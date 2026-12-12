@@ -209,7 +209,7 @@ export async function buildApp(opts: { jobs?: boolean } = {}) {
     return {
       items: await sql`
         select id, recording_id, course_id, lecture_title, lecture_date, published_at, generator,
-               left(content->>'summary', 220) as excerpt, jsonb_array_length(content->'quiz') as quiz_count
+               left(content->>'summary', 260) as excerpt, jsonb_array_length(content->'quiz') as quiz_count
         from minutes where status = 'published' and course_id in ${sql(ids)}
           and (${q.from ?? null}::date is null or lecture_date >= ${q.from ?? null})
           and (${q.to ?? null}::date is null or lecture_date <= ${q.to ?? null})

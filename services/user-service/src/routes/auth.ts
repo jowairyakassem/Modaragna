@@ -11,8 +11,9 @@ import {
   SESSION_IDLE_MINUTES,
   type Role,
 } from '@modaragna/contracts';
-import { ACCESS_COOKIE, createMailer, emailLayout, escapeHtml, HttpError, REFRESH_COOKIE, type ServiceContext } from '@modaragna/service-kit';
+import { ACCESS_COOKIE, HttpError, REFRESH_COOKIE, type ServiceContext } from '@modaragna/service-kit';
 import { recordAudit } from '../audit.js';
+import { sendPasswordLink } from '../password-link.js';
 import { newOpaqueToken, sha256, signAccessToken, type Keys } from '../tokens.js';
 import type { UserConfig } from '../config.js';
 
@@ -40,7 +41,6 @@ let dummyHash: Promise<string> | null = null;
 
 export function authRoutes(ctx: ServiceContext<UserConfig>, keys: Keys) {
   const { app, sql, config } = ctx;
-  const mailer = createMailer();
   const secure = config.COOKIE_SECURE === 'true';
 
   const setSessionCookies = (reply: FastifyReply, access: string, refresh?: string) => {
@@ -167,22 +167,9 @@ export function authRoutes(ctx: ServiceContext<UserConfig>, keys: Keys) {
   /* FR 1.3 — reset by emailed link. Always answers the same way, so it cannot reveal which emails exist. */
   app.post('/auth/password-reset', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { email } = ctx.parse(resetRequest, req.body);
-    const [user] = await sql`select id, full_name, locale from users where email = ${email} and active`;
+    const [user] = await sql`select id, locale from users where email = ${email} and active`;
     if (user) {
-      const token = newOpaqueToken();
-      await sql`insert into password_resets (token_hash, user_id, expires_at) values (${sha256(token)}, ${user.id as string}, now() + interval '30 minutes')`;
-      const url = `${config.PUBLIC_APP_URL}/reset-password?token=${token}`;
-      const ar = user.locale === 'ar';
-      const subject = ar ? 'إعادة تعيين كلمة المرور في مدرجنا' : 'Reset your Modaragna password';
-      const text = ar
-        ? `لإعادة تعيين كلمة المرور افتح هذا الرابط خلال 30 دقيقة: ${url}`
-        : `Open this link within 30 minutes to choose a new password: ${url}\n\nIf you did not ask for this, ignore this email.`;
-      const html = emailLayout(
-        subject,
-        `<p>${escapeHtml(ar ? 'استخدم الزر أدناه خلال 30 دقيقة لاختيار كلمة مرور جديدة.' : 'Use the button below within 30 minutes to choose a new password. If you did not ask for this, you can ignore this email.')}</p>`,
-        { label: ar ? 'اختيار كلمة مرور جديدة' : 'Choose a new password', url },
-      );
-      mailer.send(email, subject, text, html).catch((err) => req.log.error({ err }, 'reset email failed'));
+      await sendPasswordLink(ctx, { id: String(user.id), email, locale: user.locale as string }, 'reset');
       await recordAudit(sql, { userId: String(user.id), action: 'password_reset_requested', result: 'success', ip: req.ip });
     }
     return reply.status(202).send({ ok: true });

@@ -74,7 +74,6 @@ export function navFor(role: Role): NavGroup[] {
             { href: '/campus', label: 'campus', icon: 'building' },
             { href: '/campus/cameras', label: 'cameras', icon: 'camera' },
             { href: '/audit', label: 'audit', icon: 'shield' },
-            { href: '/simulator', label: 'simulator', icon: 'sliders' },
             { href: '/reports', label: 'reports', icon: 'file' },
           ],
         },

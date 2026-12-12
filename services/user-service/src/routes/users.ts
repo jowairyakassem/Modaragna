@@ -5,6 +5,7 @@ import { recordAudit } from '../audit.js';
 import type { UserConfig } from '../config.js';
 import { hashPassword } from './auth.js';
 import { newOpaqueToken } from '../tokens.js';
+import { sendPasswordLink } from '../password-link.js';
 
 const listQuery = z.object({
   q: z.string().trim().max(100).optional(),
@@ -57,9 +58,10 @@ export function userRoutes(ctx: ServiceContext<UserConfig>) {
     const [u] = await sql`
       insert into users (email, full_name, full_name_ar, role, student_number)
       values (${body.email}, ${body.fullName}, ${body.fullNameAr ?? null}, ${body.role}, ${body.studentNumber ?? null})
-      returning id, email, full_name, role`;
+      returning id, email, full_name, role, locale`;
     // An unusable random password until the person sets their own through the reset flow.
     await sql`insert into credentials (user_id, password_hash) values (${u!.id as string}, ${await hashPassword(newOpaqueToken())})`;
+    await sendPasswordLink(ctx, { id: u!.id as string, email: body.email, locale: u!.locale as string }, 'welcome');
     await recordAudit(sql, { userId: me.userId, action: 'user_created', result: 'success', detail: { targetId: u!.id, role: body.role }, ip: req.ip });
     await recordAudit(sql, { userId: me.userId, action: 'role_changed', result: 'success', detail: { targetId: u!.id, from: null, to: body.role }, ip: req.ip });
     return reply.status(201).send({ user: u });

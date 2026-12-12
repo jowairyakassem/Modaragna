@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { BookOpen, MessageSquareText } from 'lucide-react';
 import { getI18n } from '@/i18n/server';
 import { serverFetch } from '@/lib/api-server';
-import { fill } from '@/lib/format';
+import { fill, clip } from '@/lib/format';
 import { pick } from '@/lib/pick';
 import type { Course, PublishedMinutesItem } from '@/lib/types';
 import { ButtonLink, Empty, PageHeader, Panel, ui } from '@/components/ui';
@@ -56,7 +56,7 @@ export async function StudentLectures({ course }: { course?: string }) {
                       {c ? `${c.code} · ${pick(locale, c.title, c.titleAr)}` : ''} · {fill(m.lectures.quizCount, { n: x.quizCount })}
                     </div>
                     <p className={s.small} style={{ marginBlockStart: 6, color: 'var(--text-2)' }}>
-                      {x.excerpt}
+                      {clip(x.excerpt, 220)}
                     </p>
                   </Link>
                 </li>

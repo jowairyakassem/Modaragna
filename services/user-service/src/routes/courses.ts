@@ -59,7 +59,7 @@ export function courseRoutes(ctx: ServiceContext<UserConfig>) {
 
   app.get('/sis/status', { preHandler: ctx.requirePermission('courses.assign') }, async () => {
     const [last] = await sql`select * from sis_sync_runs order by id desc limit 1`;
-    return { last: last ?? null };
+    return { last: last ?? null, intervalMinutes: ctx.config.SIS_SYNC_MINUTES };
   });
 
   app.post('/sis/sync', { preHandler: ctx.requirePermission('courses.assign') }, async (req) => {

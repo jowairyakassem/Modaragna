@@ -12,6 +12,10 @@ const config: NextConfig = {
   reactStrictMode: true,
   agentRules: false,
   experimental: { agentUpgrade: false },
+  async redirects() {
+    // Links in notifications sent before the camera screen moved.
+    return [{ source: '/admin/cameras', destination: '/campus/cameras', permanent: true }];
+  },
   async rewrites() {
     return (Object.keys(SERVICES) as ServiceName[])
       .map((name) => ({
