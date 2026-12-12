@@ -195,3 +195,11 @@
     padding: 1.25rem 1rem 3rem;
   }
 }
+
+.demo {
+  font-size: 0.75rem;
+  color: var(--text-3);
+  margin-block-end: 1.25rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px dashed var(--line-strong);
+}

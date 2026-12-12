@@ -21,7 +21,9 @@ export async function buildApp() {
     migrationsDir: process.env.MIGRATIONS_DIR ?? path.resolve(here, '../migrations'),
   });
   const { app, sql, call } = ctx;
-  const dir = path.resolve(config.RECORDINGS_DIR);
+  // A relative directory is taken from the repository root, so the service and the seed agree.
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+  const dir = path.resolve(repoRoot, config.RECORDINGS_DIR);
   await mkdir(dir, { recursive: true });
   await app.register(multipart, { limits: { fileSize: MAX_RECORDING_BYTES, files: 1, fields: 10, fieldSize: 2 * 1024 * 1024 } });
 

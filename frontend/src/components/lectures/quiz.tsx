@@ -18,7 +18,9 @@ export function Quiz({ questions }: { questions: { question: string; options: st
         {questions.map((q, i) => (
           <li key={i}>
             <fieldset className={s.q}>
-              <legend>{q.question}</legend>
+              <legend>
+                {i + 1}. {q.question}
+              </legend>
               <div className={s.options}>
                 {q.options.map((o, j) => {
                   const state = checked ? (j === q.answerIndex ? 'right' : answers[i] === j ? 'wrong' : undefined) : undefined;

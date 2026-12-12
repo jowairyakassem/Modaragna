@@ -162,7 +162,9 @@ export async function buildApp() {
 
   app.get<{ Params: { id: string } }>('/:id', guard, async (req) => {
     const me = ctx.user(req);
-    return { report: await load(ctx.parse(z.uuid(), req.params.id), me.role, req) };
+    const r = await load(ctx.parse(z.uuid(), req.params.id), me.role, req);
+    // The same tables the PDF and CSV exports contain, so the screen matches the files.
+    return { report: r, doc: toDoc(r.type as ReportType, r.data as never, r.periodFrom as Date | null, r.periodTo as Date | null) };
   });
 
   /* FR 13.5 export, FR 11.2 audit of every export */

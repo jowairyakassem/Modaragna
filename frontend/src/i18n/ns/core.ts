@@ -94,6 +94,7 @@ const en = {
     language: 'العربية',
     languageLabel: 'Switch to Arabic',
     signedInAs: 'Signed in as {name}',
+    simulated: 'Demo environment: camera feeds, the student information system and the photo portal are simulated.',
   },
   roles: {
     student: 'Student',
@@ -245,6 +246,7 @@ const ar: typeof en = {
     language: 'English',
     languageLabel: 'التبديل إلى الإنجليزية',
     signedInAs: 'مسجّل الدخول باسم {name}',
+    simulated: 'بيئة تجريبية: بث الكاميرات ونظام معلومات الطلاب وبوابة الصور كلها محاكاة.',
   },
   roles: {
     student: 'طالب',

@@ -26,7 +26,7 @@ const ICONS: Record<string, typeof Bell> = {
 
 export type ShellUser = { fullName: string; fullNameAr: string | null; role: Role; email: string };
 
-export function Shell({ user, unread: initialUnread, children }: { user: ShellUser; unread: number; children: ReactNode }) {
+export function Shell({ user, unread: initialUnread, simulated, children }: { user: ShellUser; unread: number; simulated: boolean; children: ReactNode }) {
   const { m, locale } = useI18n();
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -128,6 +128,7 @@ export function Shell({ user, unread: initialUnread, children }: { user: ShellUs
           </Link>
         </header>
         <main id="main" className={s.content} tabIndex={-1} aria-label={fill(m.nav.signedInAs, { name })}>
+          {simulated ? <p className={s.demo}>{m.nav.simulated}</p> : null}
           {children}
         </main>
       </div>
