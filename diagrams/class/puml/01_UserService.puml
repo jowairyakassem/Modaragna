@@ -1,0 +1,222 @@
+@startuml 01_UserService_SOLID
+title Level 3: Code - Class Diagram (User Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface IUserService <<provided>>
+  interface IAuthentication <<provided>> {
+    +login(email, password) : AuthToken
+    +logout(token) : void
+    +validateToken(token) : boolean
+    +changePassword(userId, oldPwd, newPwd) : void
+    +resetPassword(email) : void
+  }
+  IUserService -up-|> IAuthentication
+  interface IUserManagement <<provided>> {
+    +createUser(user : User) : User
+    +updateUser(user : User) : User
+    +deactivateUser(userId) : void
+    +assignRole(userId, role : Role) : void
+    +getUser(userId) : User
+    +searchUsers(keyword) : List<User>
+    +syncFromSIS() : int
+  }
+  IUserService -up-|> IUserManagement
+  interface IAuditLogging <<provided>> {
+    +log(event : AuditEvent) : void
+    +getLogs(userId, from, to) : List<AuditEvent>
+  }
+  IUserService -up-|> IAuditLogging
+}
+
+package "User Service" #EDF2FA {
+  class UserServiceFacade <<service>> {
+    -authentication : IAuthentication
+    -userManagement : IUserManagement
+    -auditLogging : IAuditLogging
+    +UserServiceFacade(authentication, userManagement, auditLogging)
+  }
+  class AuthenticationComponent <<component>> {
+    -credentials : ICredentialStore
+    -users : IUserStore
+    -emailGW : IEmailGW
+    -audit : IAuditLogging
+    -hasher : IPasswordHasher
+    -tokens : ITokenProvider
+    +AuthenticationComponent(...)
+  }
+  class UserManagementComponent <<component>> {
+    -users : IUserStore
+    -sis : ISIS
+    -audit : IAuditLogging
+    +UserManagementComponent(...)
+  }
+  class AuditLoggingComponent <<component>> {
+    -store : IAuditStore
+    +AuditLoggingComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface ICredentialStore {
+    +findByEmail(email) : Credential
+    +saveCredential(c : Credential) : void
+  }
+  interface IUserStore {
+    +save(user : User) : User
+    +findById(userId) : User
+    +search(keyword) : List<User>
+  }
+  interface IAuditStore {
+    +append(event : AuditEvent) : void
+    +find(userId, from, to) : List<AuditEvent>
+  }
+  interface IUserDB <<required>>
+  IUserDB -up-|> ICredentialStore
+  IUserDB -up-|> IUserStore
+  IUserDB -up-|> IAuditStore
+  interface IEmailGW <<required>> {
+    +sendPasswordReset(email, token) : void
+    +sendVerificationCode(email, code) : void
+  }
+  interface ISIS <<required>> {
+    +fetchUser(sisId) : SisUserRecord
+    +fetchAllActiveUsers() : List<SisUserRecord>
+  }
+  interface IPasswordHasher <<strategy>> {
+    +hash(raw) : String
+    +matches(raw, hash) : boolean
+  }
+  interface ITokenProvider <<strategy>> {
+    +issue(user : User) : AuthToken
+    +verify(token) : boolean
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  enum Role {
+    STUDENT
+    INSTRUCTOR
+    ADMINISTRATOR
+    FACILITY_MANAGER
+    IT_ADMINISTRATOR
+  }
+  enum AccountStatus {
+    ACTIVE
+    INACTIVE
+    LOCKED
+  }
+  class User {
+    -userId : String
+    -sisId : String
+    -fullName : String
+    -email : String
+    -role : Role
+    -status : AccountStatus
+  }
+  class Credential {
+    -userId : String
+    -passwordHash : String
+    -lastChanged : DateTime
+  }
+  class AuthToken {
+    -accessToken : String
+    -expiresAt : DateTime
+  }
+  class AuditEvent {
+    -eventId : String
+    -actorId : String
+    -action : String
+    -targetId : String
+    -timestamp : DateTime
+    -details : String
+  }
+  class SisUserRecord {
+    -sisId : String
+    -fullName : String
+    -email : String
+    -role : Role
+  }
+  User --> Role
+  User --> AccountStatus
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class UserDBAdapter
+  class InMemoryUserDB <<test double>>
+  class SmtpEmailGateway
+  class SisRestClient
+  class BcryptPasswordHasher
+  class JwtTokenProvider
+}
+
+package "External Systems" #FDEDEE {
+  class "User DB" as DB_SYS <<database>>
+  class "Email Service" as EmailService_SYS <<external>>
+  class "SIS" as SIS_SYS <<external>>
+}
+
+UserServiceFacade .up.|> IUserService
+UserServiceFacade "1" -up-> "1" IAuthentication : delegates
+UserServiceFacade "1" -up-> "1" IUserManagement : delegates
+UserServiceFacade "1" -up-> "1" IAuditLogging : delegates
+AuthenticationComponent .up.|> IAuthentication
+UserManagementComponent .up.|> IUserManagement
+AuditLoggingComponent .up.|> IAuditLogging
+AuthenticationComponent "1" -down-> "1" ICredentialStore : checks credentials via
+AuthenticationComponent "1" -down-> "1" IUserStore : stores users via
+AuthenticationComponent "1" -down-> "1" IEmailGW : sends email via
+AuthenticationComponent "1" -up-> "1" IAuditLogging : logs via
+AuthenticationComponent "1" -down-> "1" IPasswordHasher : hashes via
+AuthenticationComponent "1" -down-> "1" ITokenProvider : issues tokens via
+UserManagementComponent "1" -down-> "1" IUserStore : stores users via
+UserManagementComponent "1" -down-> "1" ISIS : syncs from
+UserManagementComponent "1" -up-> "1" IAuditLogging : logs via
+AuditLoggingComponent "1" -down-> "1" IAuditStore : appends events via
+UserDBAdapter .up.|> IUserDB
+InMemoryUserDB .up.|> IUserDB
+UserDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+SmtpEmailGateway .up.|> IEmailGW
+SmtpEmailGateway "1" -down-> "1" EmailService_SYS : talks to
+SisRestClient .up.|> ISIS
+SisRestClient "1" -down-> "1" SIS_SYS : talks to
+BcryptPasswordHasher .up.|> IPasswordHasher
+JwtTokenProvider .up.|> ITokenProvider
+IUserStore "1" -down- "0..*" User : stores
+ICredentialStore "1" -down- "0..*" Credential : stores
+IAuditStore "1" -down- "0..*" AuditEvent : stores
+IUserDB -[hidden]down-> User
+@enduml

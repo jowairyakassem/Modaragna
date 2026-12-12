@@ -1,0 +1,181 @@
+@startuml 05_OccupancyService_SOLID
+title Level 3: Code - Class Diagram (Occupancy Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface IOccupancy <<provided>>
+  interface IOccupancyQuery <<provided>> {
+    +getCurrentOccupancy(roomId) : OccupancyReading
+    +getHistory(roomId, from, to) : List<OccupancyReading>
+  }
+  IOccupancy -up-|> IOccupancyQuery
+  interface IHealthStatus <<provided>> {
+    +getCameraStatus(cameraId) : CameraStatus
+    +getAllStatuses() : List<CameraStatus>
+  }
+  IOccupancy -up-|> IHealthStatus
+}
+
+package "Internal Interfaces (between components)" #F7F7F7 {
+  interface ICameraIngest <<internal>> {
+    +nextFrame(cameraId) : Frame
+  }
+  interface IIngestStatus <<internal>> {
+    +lastFrameTime(cameraId) : DateTime
+    +isReceiving(cameraId) : boolean
+  }
+}
+
+package "Occupancy Service" #EDF2FA {
+  class OccupancyServiceFacade <<service>> {
+    -occupancyQuery : IOccupancyQuery
+    -healthStatus : IHealthStatus
+    +OccupancyServiceFacade(occupancyQuery, healthStatus)
+  }
+  class CameraIngestionComponent <<component>> {
+    -feed : ICameraFeed
+    +CameraIngestionComponent(...)
+  }
+  class OccupancyCounterComponent <<component>> {
+    -ingest : ICameraIngest
+    -detector : IPersonDetector
+    -campus : ICampus
+    -users : IUserService
+    -writer : IOccupancyWriter
+    -reader : IOccupancyReader
+    +OccupancyCounterComponent(...)
+  }
+  class CameraHealthMonitorComponent <<component>> {
+    -ingestStatus : IIngestStatus
+    -notifier : INotification
+    +CameraHealthMonitorComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface IOccupancyWriter {
+    +save(r : OccupancyReading) : void
+  }
+  interface IOccupancyReader {
+    +findLatest(roomId) : OccupancyReading
+    +findHistory(roomId, from, to) : List<OccupancyReading>
+  }
+  interface IOccupancyDB <<required>>
+  IOccupancyDB -up-|> IOccupancyWriter
+  IOccupancyDB -up-|> IOccupancyReader
+  interface ICampus <<from Campus Service>> {
+    +getRoom(roomId) : RoomInfo
+  }
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+  interface INotification <<from Notification Service>> {
+    +send(n : NotificationMessage) : void
+  }
+  interface ICameraFeed <<required>> {
+    +streamFrames(cameraId) : Frame
+    +listCameras() : List<String>
+  }
+  interface IPersonDetector <<strategy>> {
+    +countPeople(frame : Frame) : int
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class OccupancyReading {
+    -roomId : String
+    -count : int
+    -timestamp : DateTime
+  }
+  class CameraStatus {
+    -cameraId : String
+    -state : CameraState
+    -lastFrameAt : DateTime
+  }
+  enum CameraState {
+    ONLINE
+    OFFLINE
+    DEGRADED
+  }
+  class Frame {
+    -cameraId : String
+    -timestamp : DateTime
+    -image : byte[]
+  }
+  CameraStatus --> CameraState
+  class NotificationMessage <<DTO>>
+  class RoomInfo <<DTO>>
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class OccupancyDBAdapter
+  class InMemoryOccupancyDB <<test double>>
+  class CameraFeedClient
+  class YoloPersonDetector
+}
+
+package "External Systems" #FDEDEE {
+  class "Occupancy DB" as DB_SYS <<database>>
+  class "Camera System" as CameraSystem_SYS <<external>>
+}
+
+OccupancyServiceFacade .up.|> IOccupancy
+OccupancyServiceFacade "1" -up-> "1" IOccupancyQuery : delegates
+OccupancyServiceFacade "1" -up-> "1" IHealthStatus : delegates
+CameraIngestionComponent .up.|> ICameraIngest
+CameraIngestionComponent .up.|> IIngestStatus
+OccupancyCounterComponent .up.|> IOccupancyQuery
+CameraHealthMonitorComponent .up.|> IHealthStatus
+CameraIngestionComponent "1" -down-> "1" ICameraFeed : reads frames via
+OccupancyCounterComponent "1" -up-> "1" ICameraIngest : pulls frames via
+OccupancyCounterComponent "1" -down-> "1" IPersonDetector : detects via
+OccupancyCounterComponent "1" -down-> "1" ICampus : looks up rooms via
+OccupancyCounterComponent "1" -down-> "1" IUserService : validates token via
+OccupancyCounterComponent "1" -down-> "1" IOccupancyWriter : saves via
+OccupancyCounterComponent "1" -down-> "1" IOccupancyReader : reads via
+CameraHealthMonitorComponent "1" -up-> "1" IIngestStatus : polls via
+CameraHealthMonitorComponent "1" -down-> "1" INotification : notifies via
+OccupancyDBAdapter .up.|> IOccupancyDB
+InMemoryOccupancyDB .up.|> IOccupancyDB
+OccupancyDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+CameraFeedClient .up.|> ICameraFeed
+CameraFeedClient "1" -down-> "1" CameraSystem_SYS : talks to
+YoloPersonDetector .up.|> IPersonDetector
+IOccupancyDB "1" -down- "0..*" OccupancyReading : stores
+IOccupancyDB -[hidden]down-> OccupancyReading
+@enduml

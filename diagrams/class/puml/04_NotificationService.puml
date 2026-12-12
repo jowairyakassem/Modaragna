@@ -1,0 +1,158 @@
+@startuml 04_NotificationService_SOLID
+title Level 3: Code - Class Diagram (Notification Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface INotification <<provided>>
+  interface IInbox <<provided>> {
+    +getInbox(userId) : List<Notification>
+    +getUnreadCount(userId) : int
+    +markAsRead(notificationId) : void
+  }
+  INotification -up-|> IInbox
+  interface ISend <<provided>> {
+    +send(n : Notification) : void
+    +sendBulk(list : List<Notification>) : void
+  }
+  INotification -up-|> ISend
+}
+
+package "Internal Interfaces (between components)" #F7F7F7 {
+  interface IInboxStore <<internal>> {
+    +store(n : Notification) : void
+  }
+  interface IEmailChannel <<internal>> {
+    +sendEmail(to, subject, body) : void
+  }
+}
+
+package "Notification Service" #EDF2FA {
+  class NotificationServiceFacade <<service>> {
+    -inbox : IInbox
+    -send : ISend
+    +NotificationServiceFacade(inbox, send)
+  }
+  class NotificationInboxComponent <<component>> {
+    -reader : INotificationReader
+    -writer : INotificationWriter
+    +NotificationInboxComponent(...)
+  }
+  class NotificationDispatcherComponent <<component>> {
+    -channel : IEmailChannel
+    -inbox : IInboxStore
+    -writer : INotificationWriter
+    -users : IUserService
+    +NotificationDispatcherComponent(...)
+  }
+  class EmailChannelComponent <<component>> {
+    -emailGW : IEmailGW
+    +EmailChannelComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface INotificationWriter {
+    +save(n : Notification) : void
+  }
+  interface INotificationReader {
+    +findByUser(userId) : List<Notification>
+    +countUnread(userId) : int
+    +markRead(notificationId) : void
+  }
+  interface INotificationDB <<required>>
+  INotificationDB -up-|> INotificationWriter
+  INotificationDB -up-|> INotificationReader
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+  interface IEmailGW <<required>> {
+    +send(to, subject, body) : void
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class Notification {
+    -notificationId : String
+    -recipientId : String
+    -title : String
+    -message : String
+    -type : NotificationType
+    -createdAt : DateTime
+    -read : boolean
+  }
+  enum NotificationType {
+    INFO
+    WARNING
+    ALERT
+  }
+  Notification --> NotificationType
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class NotificationDBAdapter
+  class InMemoryNotificationDB <<test double>>
+  class SmtpEmailGateway
+}
+
+package "External Systems" #FDEDEE {
+  class "Notification DB" as DB_SYS <<database>>
+  class "Email Service" as EmailService_SYS <<external>>
+}
+
+NotificationServiceFacade .up.|> INotification
+NotificationServiceFacade "1" -up-> "1" IInbox : delegates
+NotificationServiceFacade "1" -up-> "1" ISend : delegates
+NotificationInboxComponent .up.|> IInbox
+NotificationInboxComponent .up.|> IInboxStore
+NotificationDispatcherComponent .up.|> ISend
+EmailChannelComponent .up.|> IEmailChannel
+NotificationInboxComponent "1" -down-> "1" INotificationReader : reads via
+NotificationInboxComponent "1" -down-> "1" INotificationWriter : saves via
+NotificationDispatcherComponent "1" -up-> "1" IEmailChannel : sends via
+NotificationDispatcherComponent "1" -up-> "1" IInboxStore : stores in
+NotificationDispatcherComponent "1" -down-> "1" INotificationWriter : saves via
+NotificationDispatcherComponent "1" -down-> "1" IUserService : validates token via
+EmailChannelComponent "1" -down-> "1" IEmailGW : sends email via
+NotificationDBAdapter .up.|> INotificationDB
+InMemoryNotificationDB .up.|> INotificationDB
+NotificationDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+SmtpEmailGateway .up.|> IEmailGW
+SmtpEmailGateway "1" -down-> "1" EmailService_SYS : talks to
+INotificationDB "1" -down- "0..*" Notification : stores
+INotificationDB -[hidden]down-> Notification
+@enduml
