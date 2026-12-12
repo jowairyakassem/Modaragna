@@ -16,13 +16,19 @@ const config: NextConfig = {
     // Links in notifications sent before the camera screen moved.
     return [{ source: '/admin/cameras', destination: '/campus/cameras', permanent: true }];
   },
+  // In demo mode (DEMO_IN_PROCESS=true, e.g. on Vercel) app/api/[service] answers these paths in-process.
   async rewrites() {
-    return (Object.keys(SERVICES) as ServiceName[])
-      .map((name) => ({
+    if (process.env.DEMO_IN_PROCESS === 'true') return [];
+    return {
+      beforeFiles: (Object.keys(SERVICES) as ServiceName[]).map((name) => ({
         source: `/api/${SERVICES[name].prefix}/:path*`,
         destination: `${serviceUrl(name)}/:path*`,
-      }));
+      })),
+    };
   },
+  serverExternalPackages: ['@node-rs/argon2', 'pdfkit', 'nodemailer', 'postgres'],
+  // The bundled services are loaded at run time, so tracing cannot see them: include them.
+  outputFileTracingIncludes: process.env.DEMO_IN_PROCESS === 'true' ? { '/**': ['./demo/**'] } : {},
   async headers() {
     return [
       {
