@@ -1,7 +1,29 @@
+<div align="center">
+
+<img src="docs/brand/modaragna-logo-tagline.png" alt="Modaragna, where campus meets intelligence" width="360">
+
 # Modaragna · مدرجنا
 
-**Where campus meets intelligence.** Modaragna is a bilingual (English and Arabic) campus platform for a
-university. It brings five things into one web app:
+**A bilingual smart-campus platform: digital twin, energy, lectures, attendance and administration in one web app.**
+
+[![CI](https://github.com/youssefmoharm/Modaragna/actions/workflows/ci.yml/badge.svg)](https://github.com/youssefmoharm/Modaragna/actions/workflows/ci.yml)
+![Node 22](https://img.shields.io/badge/node-22-3d6a9e)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3d6a9e)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-13294b)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-3d6a9e)
+![WCAG 2.1 AA](https://img.shields.io/badge/WCAG-2.1%20AA-276b4d)
+![English and Arabic](https://img.shields.io/badge/i18n-EN%20%7C%20AR%20(RTL)-13294b)
+
+[Quick start](#quick-start-docker) · [Features](#what-it-does) · [Architecture](#architecture) · [Development](#development) · [Guides](#guides)
+
+</div>
+
+---
+
+## What it does
+
+Modaragna serves five roles (student, instructor, administrator, facility manager and IT administrator), each
+with its own home screen and menu, in English or Arabic with a full right-to-left layout.
 
 - **Campus digital twin.** Live occupancy of shared areas such as libraries, corridors and cafeterias,
   counted by cameras every minute, with next-hour forecasts. Cameras count people only: no image, face or
@@ -14,7 +36,7 @@ university. It brings five things into one web app:
 - **Attendance.** Face recognition in rooms with an attendance camera, and a QR code that rotates every
   30 seconds everywhere else, with instructor corrections and a full audit trail.
 - **Timetable, reports and administration.** Room and instructor clash checks, "what if" simulations,
-  CSV and PDF reports, user and role management, and a tamper-proof audit log.
+  CSV and PDF reports, user and role management, and an append-only audit log.
 
 > **Demo status.** The student information system, the photo portal and the camera feeds are
 > **simulated** and labelled as such in the interface. Lecture minutes use a built-in extractive generator
@@ -96,6 +118,26 @@ browser ──► Caddy gateway ──► web (Next.js, server-rendered, EN/AR)
 
 Diagrams are in [`diagrams/`](diagrams/), requirements and Scrum documents in [`docs/`](docs/).
 
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Web app | Next.js 16 (App Router, server components), React 19, CSS modules, custom EN/AR i18n with RTL |
+| Services | Node 22, TypeScript, Fastify 5, zod validation, postgres.js |
+| Data | PostgreSQL 16, one schema and one role per service, forward-only migrations |
+| Security | Argon2id passwords, Ed25519-signed tokens (jose), httpOnly cookies, rate limiting, append-only audit log |
+| Delivery | Docker, Docker Compose, Caddy (automatic HTTPS), GitHub Actions |
+| Testing | Vitest (unit and integration against real Postgres), Playwright with axe-core (end-to-end and accessibility) |
+| AI (optional) | Claude for minutes, quizzes and answers; Whisper for transcription; built-in fallbacks when no key is set |
+
+## Quality
+
+- **97 unit and integration tests** across 16 packages, run against a real database.
+- **20 browser tests**: sign-in for every role, QR attendance, account management, a phone layout, and a
+  WCAG 2.1 AA scan of every role's screens in English and Arabic.
+- Requirement-by-requirement coverage, and how each was verified, is in
+  [docs/features.md](docs/features.md). What is not done yet is in [docs/limitations.md](docs/limitations.md).
+
 ## Repository layout
 
 | Folder | Contents |
@@ -119,6 +161,15 @@ Diagrams are in [`diagrams/`](diagrams/), requirements and Scrum documents in [`
 - [Known limitations](docs/limitations.md)
 - [Contributing](CONTRIBUTING.md)
 
+## Contributing
+
+Work happens on feature branches merged into `implement` through reviewed pull requests; `main` holds
+releases. Branch names, commit messages and issue linking are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Team
 
-Built by the Modaragna project team. See the repository's contributors on GitHub.
+Built by the Modaragna project team. See the repository's [contributors](https://github.com/youssefmoharm/Modaragna/graphs/contributors).
+
+## Licence
+
+No licence has been chosen yet. Until one is added, all rights are reserved by the authors.
