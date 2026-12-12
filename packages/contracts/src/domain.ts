@@ -151,7 +151,7 @@ export const simulationInput = z
   .refine((s) => s.startTime < s.endTime, { message: 'end_before_start', path: ['endTime'] });
 
 /* ---------- attendance (FR15) ---------- */
-export const ATTENDANCE_METHODS = ['face_recognition', 'qr_code'] as const;
+export const ATTENDANCE_METHODS = ['face_recognition', 'qr_code', 'instructor_correction'] as const;
 export const ATTENDANCE_STATUSES = ['present', 'absent'] as const;
 export const QR_ROTATION_SECONDS = 30;
 /** A code stays valid for one extra rotation so a student scanning at the boundary is not refused. */
