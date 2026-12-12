@@ -131,7 +131,13 @@ export async function buildApp(opts: { jobs?: boolean } = {}) {
     const [m] = await sql`select * from minutes where recording_id = ${recordingId}`;
     const [t] = await sql`select language, source, length(text) as length, text from transcripts where recording_id = ${recordingId}`;
     const [job] = await sql`select state, attempts, last_error, queued_at, started_at, finished_at from jobs where recording_id = ${recordingId}`;
-    if (m && m.instructorId !== me.userId) throw forbidden();
+    // Before minutes exist, ownership comes from the recording itself.
+    const owner = m
+      ? String(m.instructorId)
+      : await call<{ recording: { instructorId: string } }>('lecture', `/internal/recordings/${recordingId}`)
+          .then((r) => r.recording.instructorId)
+          .catch(() => null);
+    if (owner !== me.userId) throw forbidden();
     return { minutes: m ?? null, transcript: t ?? null, job: job ?? null };
   });
 

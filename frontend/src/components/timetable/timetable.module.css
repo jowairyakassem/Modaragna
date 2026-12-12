@@ -137,3 +137,7 @@ button.block:hover {
 .impact h3 {
   font-size: var(--step-0);
 }
+.hour:first-child {
+  transform: none;
+  padding-block-start: 2px;
+}
