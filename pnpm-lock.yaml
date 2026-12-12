@@ -345,6 +345,21 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
+  tools/seed:
+    dependencies:
+      '@modaragna/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@modaragna/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      '@node-rs/argon2':
+        specifier: 2.2.2
+        version: 2.2.2
+      postgres:
+        specifier: 3.4.11
+        version: 3.4.11
+
 packages:
 
   '@babel/helper-string-parser@7.29.17':
