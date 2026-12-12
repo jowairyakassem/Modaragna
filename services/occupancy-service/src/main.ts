@@ -68,7 +68,7 @@ export async function buildApp(opts: { jobs?: boolean } = {}) {
         titleKey: 'camera_offline.title',
         bodyKey: 'camera_offline.body',
         params: { camera: cam?.label ?? String(d.cameraId), area: cam?.spaceName ?? '', minutes: OFFLINE_ALERT_MINUTES },
-        link: '/admin/cameras',
+        link: '/campus/cameras',
         dedupeKey: `camera_offline:${d.cameraId}:${(d.offlineSince as Date).toISOString()}`,
       }).catch((err) => app.log.error({ err }, 'camera alert failed'));
     }

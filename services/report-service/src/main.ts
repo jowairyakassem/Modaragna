@@ -126,7 +126,7 @@ export async function buildApp() {
   const allowed = (role: Role) => REPORT_TYPES.filter((t) => canViewReport(role, t));
 
   /* FR 13.6: each role sees only its reports */
-  app.get('/reports', guard, async (req) => {
+  app.get('/', guard, async (req) => {
     const me = ctx.user(req);
     return {
       types: allowed(me.role),
@@ -134,7 +134,7 @@ export async function buildApp() {
     };
   });
 
-  app.post('/reports', guard, async (req, reply) => {
+  app.post('/', guard, async (req, reply) => {
     const me = ctx.user(req);
     const body = ctx.parse(z.object({ type: z.enum(REPORT_TYPES), from: z.iso.date().optional(), to: z.iso.date().optional() }), req.body);
     if (!canViewReport(me.role, body.type)) {
@@ -160,13 +160,13 @@ export async function buildApp() {
     return r;
   };
 
-  app.get<{ Params: { id: string } }>('/reports/:id', guard, async (req) => {
+  app.get<{ Params: { id: string } }>('/:id', guard, async (req) => {
     const me = ctx.user(req);
     return { report: await load(ctx.parse(z.uuid(), req.params.id), me.role, req) };
   });
 
   /* FR 13.5 export, FR 11.2 audit of every export */
-  app.get<{ Params: { id: string }; Querystring: { format?: string } }>('/reports/:id/export', guard, async (req, reply) => {
+  app.get<{ Params: { id: string }; Querystring: { format?: string } }>('/:id/export', guard, async (req, reply) => {
     const me = ctx.user(req);
     const format = ctx.parse(z.enum(['pdf', 'csv']), req.query.format ?? 'pdf');
     const r = await load(ctx.parse(z.uuid(), req.params.id), me.role, req);
@@ -181,7 +181,7 @@ export async function buildApp() {
     return reply.type('application/pdf').send(await toPdf(doc));
   });
 
-  app.get('/reports-access', guard, async () => ({ access: REPORT_ACCESS }));
+  app.get('/access', guard, async () => ({ access: REPORT_ACCESS }));
   return ctx;
 }
 

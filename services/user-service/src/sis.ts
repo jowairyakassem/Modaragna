@@ -27,7 +27,7 @@ export async function syncFromSis(ctx: ServiceContext) {
         for (const n of c.studentNumbers) if (!found.has(n)) unmatched.add(n);
         await tx`delete from enrollments where course_id = ${row!.id as string} and student_id not in ${tx(students.length ? students.map((s) => s.id as string) : ['00000000-0000-0000-0000-000000000000'])}`;
         for (const s of students) {
-          await tx`insert into enrollments (course_id, student_id) values (${row!.id as string}, ${s.id as string}) on conflict do update set synced_at = now()`;
+          await tx`insert into enrollments (course_id, student_id) values (${row!.id as string}, ${s.id as string}) on conflict (course_id, student_id) do update set synced_at = now()`;
           enrollments++;
         }
       }

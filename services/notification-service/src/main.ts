@@ -66,7 +66,7 @@ export async function buildApp(opts: { jobs?: boolean } = {}) {
   const visible = sql`created_at > now() - make_interval(days => ${NOTIFICATION_RETENTION_DAYS})`;
 
   /* FR 12.2: list, unread count, mark as read */
-  app.get('/notifications', own, async (req) => {
+  app.get('/', own, async (req) => {
     const me = ctx.user(req);
     const q = ctx.parse(z.object({ filter: z.enum(['all', 'unread']).default('all'), limit: z.coerce.number().int().min(1).max(100).default(30) }), req.query);
     const items = await sql`
@@ -77,27 +77,27 @@ export async function buildApp(opts: { jobs?: boolean } = {}) {
     return { items, unread };
   });
 
-  app.get('/notifications/unread-count', own, async (req) => {
+  app.get('/unread-count', own, async (req) => {
     const me = ctx.user(req);
     const [{ unread }] = (await sql`select count(*)::int as unread from notifications where user_id = ${me.userId} and read_at is null and ${visible}`) as unknown as [{ unread: number }];
     return { unread };
   });
 
-  app.post<{ Params: { id: string } }>('/notifications/:id/read', own, async (req) => {
+  app.post<{ Params: { id: string } }>('/:id/read', own, async (req) => {
     const me = ctx.user(req);
     const [r] = await sql`update notifications set read_at = coalesce(read_at, now()) where id = ${ctx.parse(z.uuid(), req.params.id)} and user_id = ${me.userId} returning id`;
     if (!r) throw notFound('notification');
     return { ok: true };
   });
 
-  app.post('/notifications/read-all', own, async (req) => {
+  app.post('/read-all', own, async (req) => {
     const me = ctx.user(req);
     await sql`update notifications set read_at = now() where user_id = ${me.userId} and read_at is null`;
     return { ok: true };
   });
 
   /* FR 12.3: per-type on/off, FR 12.4: email copy */
-  app.get('/notifications/preferences', own, async (req) => {
+  app.get('/preferences', own, async (req) => {
     const me = ctx.user(req);
     const types = NOTIFICATION_TYPES_BY_ROLE[me.role];
     const rows = await sql`select type, enabled, email from preferences where user_id = ${me.userId}`;
@@ -105,7 +105,7 @@ export async function buildApp(opts: { jobs?: boolean } = {}) {
     return { items: types.map((t) => ({ type: t, enabled: byType.get(t)?.enabled ?? true, email: byType.get(t)?.email ?? false })) };
   });
 
-  app.put('/notifications/preferences', own, async (req) => {
+  app.put('/preferences', own, async (req) => {
     const me = ctx.user(req);
     const { items } = ctx.parse(z.object({ items: z.array(z.object({ type: z.enum(NOTIFICATION_TYPES), enabled: z.boolean(), email: z.boolean() })).max(10) }), req.body);
     const allowed = new Set(NOTIFICATION_TYPES_BY_ROLE[me.role]);

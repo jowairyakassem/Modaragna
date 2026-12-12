@@ -156,7 +156,7 @@ export const ATTENDANCE_STATUSES = ['present', 'absent'] as const;
 export const QR_ROTATION_SECONDS = 30;
 /** A code stays valid for one extra rotation so a student scanning at the boundary is not refused. */
 export const QR_GRACE_SECONDS = 30;
-export const submitQrRequest = z.object({ sessionOccurrenceId: uuid, code: z.string().min(8).max(200) });
+export const submitQrRequest = z.object({ sessionOccurrenceId: uuid, code: z.string().trim().min(6).max(200) });
 export const correctionRequest = z.object({
   status: z.enum(ATTENDANCE_STATUSES),
   reason: z.string().trim().min(5, 'reason_required').max(500),
