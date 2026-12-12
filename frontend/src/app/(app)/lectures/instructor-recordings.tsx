@@ -59,7 +59,7 @@ export async function InstructorRecordings() {
           {recs.items.length === 0 ? (
             <Empty icon={<Mic size={28} aria-hidden />} title={m.recordings.empty} />
           ) : (
-            <div className={ui.tableWrap}>
+            <div className={ui.tableWrap} tabIndex={0}>
               <table className={ui.table}>
                 <thead>
                   <tr>

@@ -103,7 +103,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           {data.items.length === 0 ? (
             <Empty title={m.audit.empty} />
           ) : (
-            <div className={ui.tableWrap}>
+            <div className={ui.tableWrap} tabIndex={0}>
               <table className={ui.table}>
                 <thead>
                   <tr>

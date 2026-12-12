@@ -50,3 +50,9 @@
   justify-content: flex-end;
   gap: 0.25rem;
 }
+.building[aria-current='page'] .code {
+  color: var(--ink);
+}
+.building[aria-current='page'] span span:last-child {
+  color: var(--text-2);
+}

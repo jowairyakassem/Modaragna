@@ -17,12 +17,12 @@
   --line-strong: #c3ccd8;
   --text: #13294b;
   --text-2: #4d5d74;
-  --text-3: #6b7a90;
+  --text-3: #5a687d;
 
   /* status: always paired with an icon and a label */
-  --ok: #2f7d5b;
+  --ok: #276b4d;
   --ok-bg: #e5f2ec;
-  --warn: #9a6408;
+  --warn: #875706;
   --warn-fill: #c98a1b;
   --warn-bg: #fbf1de;
   --bad: #b4322e;

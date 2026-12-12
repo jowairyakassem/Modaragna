@@ -41,7 +41,7 @@ export default async function AttendancePage() {
           {mine.heldPerCourse.length === 0 ? (
             <Empty title={m.today.noAttendance} />
           ) : (
-            <div className={ui.tableWrap}>
+            <div className={ui.tableWrap} tabIndex={0}>
               <table className={ui.table}>
                 <thead>
                   <tr>
@@ -86,7 +86,7 @@ export default async function AttendancePage() {
             {mine.records.length === 0 ? (
               <Empty title={m.attendance.noRecords} />
             ) : (
-              <div className={ui.tableWrap} style={{ maxHeight: 520, overflowY: 'auto' }}>
+              <div className={ui.tableWrap} style={{ maxHeight: 520, overflowY: 'auto' }} tabIndex={0}>
                 <table className={ui.table}>
                   <thead>
                     <tr>

@@ -54,7 +54,7 @@ export default async function TwinPage({ searchParams }: { searchParams: Promise
                 {m.twin.noUnderused}
               </p>
             ) : (
-              <div className={ui.tableWrap}>
+              <div className={ui.tableWrap} tabIndex={0}>
                 <table className={ui.table}>
                   <thead>
                     <tr>

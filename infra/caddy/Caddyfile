@@ -1,0 +1,78 @@
+# Gateway: one public address. /api/<prefix>/... goes to the matching service with the
+# prefix removed; everything else goes to the web app. Set SITE_ADDRESS to a domain name
+# (for example campus.example.edu) and Caddy obtains and renews a TLS certificate itself.
+{
+	admin off
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		# Browsers only honour this over HTTPS, so it is harmless on a plain-HTTP demo.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	}
+
+	# route keeps the order below exactly as written.
+	route {
+		# Service-to-service routes are never reachable from outside.
+		@internal path_regexp internal ^/api/[a-z]+/internal(/|$)
+		respond @internal 404
+
+		handle_path /api/users/* {
+			reverse_proxy user:4001
+		}
+		handle_path /api/campus/* {
+			reverse_proxy campus:4002
+		}
+		handle_path /api/occupancy/* {
+			reverse_proxy occupancy:4003
+		}
+		handle_path /api/twin/* {
+			reverse_proxy twin:4004
+		}
+		handle_path /api/prediction/* {
+			reverse_proxy prediction:4005
+		}
+		handle_path /api/energy/* {
+			reverse_proxy energy:4006
+		}
+		handle_path /api/lectures/* {
+			# Recordings can be up to 2 GB; stream them instead of buffering.
+			request_body {
+				max_size 2GB
+			}
+			reverse_proxy lecture:4007 {
+				flush_interval -1
+			}
+		}
+		handle_path /api/minutes/* {
+			reverse_proxy minutes:4008
+		}
+		handle_path /api/search/* {
+			reverse_proxy search:4009
+		}
+		handle_path /api/notifications/* {
+			reverse_proxy notification:4010
+		}
+		handle_path /api/reports/* {
+			reverse_proxy report:4011
+		}
+		handle_path /api/timetable/* {
+			reverse_proxy timetable:4012
+		}
+		handle_path /api/attendance/* {
+			reverse_proxy attendance:4013
+		}
+		handle_path /api/externals/* {
+			reverse_proxy externals:4100
+		}
+		handle /api/* {
+			respond 404
+		}
+		reverse_proxy web:3000
+	}
+}

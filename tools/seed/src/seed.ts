@@ -4,6 +4,8 @@
  *
  *   pnpm seed            # load into an empty database
  *   pnpm seed --reset    # wipe every service's tables first
+ *   pnpm seed --first-admin it.office@university.edu "Full Name"
+ *                        # real deployments: create only one IT administrator, no demo data
  */
 import path from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -37,9 +39,33 @@ let rnd = 42;
 const random = () => ((rnd = (rnd * 1664525 + 1013904223) % 4294967296) / 4294967296);
 const pick = <T>(a: readonly T[]) => a[Math.floor(random() * a.length)]!;
 
+/**
+ * Creates one IT administrator with no password. They set it themselves with
+ * "Forgot password" on the sign-in page, so no password ever passes through a terminal.
+ */
+async function createFirstAdmin(email = '', fullName = '') {
+  const normalized = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) || fullName.trim().length < 2) {
+    console.error('Usage: pnpm seed --first-admin <email> "<full name>"');
+    process.exitCode = 1;
+    return;
+  }
+  const [taken] = await db.users!`select 1 from users where lower(email) = ${normalized}`;
+  if (taken) {
+    console.error(`${normalized} already has an account.`);
+    process.exitCode = 1;
+    return;
+  }
+  await db.users!`insert into users (email, full_name, role) values (${normalized}, ${fullName.trim()}, 'it_administrator')`;
+  console.log(`Created IT administrator ${normalized}.`);
+  console.log(`Open ${process.env.PUBLIC_APP_URL ?? 'the sign-in page'}, choose "Forgot password" and follow the emailed link.`);
+}
+
 async function main() {
   console.log('Modaragna demo seed');
   for (const [schema, dir] of Object.entries(SCHEMAS)) await migrate(db[schema]!, schema, path.join(root, 'services', dir, 'migrations'), () => {});
+  const firstAdmin = process.argv.indexOf('--first-admin');
+  if (firstAdmin !== -1) return createFirstAdmin(process.argv[firstAdmin + 1], process.argv[firstAdmin + 2]);
   if (process.argv.includes('--reset')) await reset();
   const [existing] = await db.users!`select count(*)::int as n from users`;
   if (existing!.n > 0) {
@@ -241,7 +267,7 @@ async function main() {
   }
   log(`${COURSES.length} sample lectures with minutes (3 published, 1 waiting for review)`);
 
-  console.log('\nDone. Sign in at http://localhost:3000 with, for example:');
+  console.log(`\nDone. Sign in at ${process.env.PUBLIC_APP_URL ?? 'http://localhost:3000'} with, for example:`);
   for (const u of STAFF.slice(0, 4)) console.log(`  ${u.role.padEnd(17)} ${u.email}`);
   console.log(`  ${'student'.padEnd(17)} ${STUDENTS[0]!.email}`);
   console.log(`  password          ${PASSWORD}`);

@@ -5,7 +5,8 @@ import { ROLES } from './roles.js';
 export const uuid = z.uuid();
 export const isoDate = z.iso.date();
 export const isoDateTime = z.iso.datetime({ offset: true });
-export const universityEmail = z.email().max(254).transform((v) => v.trim().toLowerCase());
+/** People paste emails with stray spaces or capitals; normalise before checking the format. */
+export const universityEmail = z.preprocess((v) => (typeof v === 'string' ? v.trim().toLowerCase() : v), z.email().max(254));
 
 /* ---------- users (FR1, FR2) ---------- */
 export const roleSchema = z.enum(ROLES);

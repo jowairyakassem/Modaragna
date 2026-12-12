@@ -55,7 +55,7 @@ export function UploadReadings({ buildings }: { buildings: { id: string; label: 
                 {fill(m.energy.uploadDone, { accepted: result.accepted, rejected: result.rejected })}
               </Notice>
               {result.errors.length ? (
-                <div className={ui.tableWrap} style={{ maxHeight: 200, overflow: 'auto' }}>
+                <div className={ui.tableWrap} style={{ maxHeight: 200, overflow: 'auto' }} tabIndex={0}>
                   <table className={ui.table}>
                     <caption className="visually-hidden">{m.energy.rejectedRows}</caption>
                     <tbody>

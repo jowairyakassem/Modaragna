@@ -100,7 +100,7 @@ export default async function TeachingPage() {
           {past.length === 0 ? (
             <Empty title={m.teaching.noPast} />
           ) : (
-            <div className={ui.tableWrap}>
+            <div className={ui.tableWrap} tabIndex={0}>
               <table className={ui.table}>
                 <thead>
                   <tr>

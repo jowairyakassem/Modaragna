@@ -41,7 +41,7 @@ export function BarChart({
   return (
     <div className={s.wrap}>
       {table ? (
-        <div className={`${s.table} ${ui.tableWrap}`}>
+        <div className={`${s.table} ${ui.tableWrap}`} tabIndex={0}>
           <table className={ui.table}>
             <thead>
               <tr>

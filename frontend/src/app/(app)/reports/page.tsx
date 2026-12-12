@@ -26,7 +26,7 @@ export default async function ReportsPage() {
           {data.recent.length === 0 ? (
             <Empty icon={<FileText size={28} aria-hidden />} title={m.reports.noReports} />
           ) : (
-            <div className={ui.tableWrap}>
+            <div className={ui.tableWrap} tabIndex={0}>
               <table className={ui.table}>
                 <thead>
                   <tr>

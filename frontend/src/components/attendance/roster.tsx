@@ -157,7 +157,7 @@ export function Roster({ initial }: { initial: RosterData }) {
               <Input aria-label={m.teaching.search} placeholder={m.teaching.search} value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
           </div>
-          <div className={ui.tableWrap}>
+          <div className={ui.tableWrap} tabIndex={0}>
             <table className={ui.table}>
               <thead>
                 <tr>

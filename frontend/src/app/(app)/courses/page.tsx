@@ -28,7 +28,7 @@ export default async function CoursesPage() {
       <PageHeader title={m.courses.title} lead={m.courses.lead} />
       <div className={s.cols}>
         <Panel title={m.nav.courses} flush>
-          <div className={ui.tableWrap}>
+          <div className={ui.tableWrap} tabIndex={0}>
             <table className={ui.table}>
               <thead>
                 <tr>

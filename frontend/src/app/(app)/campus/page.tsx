@@ -62,7 +62,7 @@ export default async function CampusAdminPage({ searchParams }: { searchParams: 
               {detail.spaces.length === 0 ? (
                 <Empty title={m.campusAdmin.noSpaces} />
               ) : (
-                <div className={ui.tableWrap}>
+                <div className={ui.tableWrap} tabIndex={0}>
                   <table className={ui.table}>
                     <thead>
                       <tr>

@@ -51,7 +51,7 @@ export default async function CamerasPage() {
           {cams.items.length === 0 ? (
             <Empty title={m.cameras.empty} />
           ) : (
-            <div className={ui.tableWrap}>
+            <div className={ui.tableWrap} tabIndex={0}>
               <table className={ui.table}>
                 <thead>
                   <tr>

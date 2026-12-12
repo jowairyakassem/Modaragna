@@ -10,6 +10,7 @@ import { courseRoutes } from './routes/courses.js';
 import { auditRoutes } from './routes/audit.js';
 import { internalRoutes } from './routes/internal.js';
 import { syncFromSis } from './sis.js';
+import { recordAudit } from './audit.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -21,6 +22,7 @@ export async function buildApp(config: UserConfig, opts: { jobs?: boolean } = {}
     config,
     migrationsDir: process.env.MIGRATIONS_DIR ?? path.resolve(here, '../migrations'),
     localVerifyKey: async () => keys.publicKey,
+    localAudit: (sql, entry) => recordAudit(sql, entry),
   });
   await ctx.app.register(rateLimit, { global: false });
   ctx.app.get('/.well-known/jwks.json', async () => ({ keys: [keys.jwk] }));

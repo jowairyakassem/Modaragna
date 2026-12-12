@@ -73,7 +73,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
             {t.rows.length === 0 ? (
               <p className={s.muted} style={{ padding: '1rem 1.25rem' }}>{m.reports.noRows}</p>
             ) : (
-              <div className={ui.tableWrap}>
+              <div className={ui.tableWrap} tabIndex={0}>
                 <table className={ui.table}>
                   <thead>
                     <tr>

@@ -40,7 +40,17 @@ export type ServiceOptions<C extends BaseConfig> = {
   migrationsDir: string;
   /** Lets the User Service verify tokens with its own key instead of fetching its JWKS. */
   localVerifyKey?: () => Promise<VerifyKey>;
+  /** Lets the User Service, which owns the audit trail, write refused requests directly. */
+  localAudit?: (sql: Sql, entry: AuditEntry) => Promise<void>;
   bodyLimit?: number;
+};
+
+export type AuditEntry = {
+  userId: string | null;
+  action: string;
+  result: 'success' | 'failure' | 'denied';
+  detail: Record<string, unknown>;
+  ip: string | null;
 };
 
 export async function createService<C extends BaseConfig>(opts: ServiceOptions<C>): Promise<ServiceContext<C>> {
@@ -83,15 +93,16 @@ export async function createService<C extends BaseConfig>(opts: ServiceOptions<C
 
   const auditDenied = (req: FastifyRequest, action: string) => {
     const p = req.principal;
-    call('user', '/internal/audit', {
-      body: {
-        userId: p?.userId ?? null,
-        action: 'access_denied',
-        result: 'denied',
-        detail: { service: opts.name, attempted: action, method: req.method, path: req.url.split('?')[0], role: p?.role ?? null },
-        ip: req.ip,
-      },
-    }).catch((err) => app.log.warn({ err }, 'could not record denied request'));
+    const entry: AuditEntry = {
+      userId: p?.userId ?? null,
+      action: 'access_denied',
+      result: 'denied',
+      detail: { service: opts.name, attempted: action, method: req.method, path: req.url.split('?')[0], role: p?.role ?? null },
+      ip: req.ip,
+    };
+    (opts.localAudit ? opts.localAudit(sql, entry) : call('user', '/internal/audit', { body: entry })).catch((err) =>
+      app.log.warn({ err }, 'could not record denied request'),
+    );
   };
 
   const requirePermission =
