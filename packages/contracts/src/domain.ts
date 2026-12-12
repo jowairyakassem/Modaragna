@@ -170,3 +170,12 @@ export const ATTENDANCE_FAILURES = [
   'session_not_open',
   'camera_room',
 ] as const;
+
+/** Which notification types each role can receive (drives the settings page, FR 12.3). */
+export const NOTIFICATION_TYPES_BY_ROLE: Record<(typeof ROLES)[number], readonly NotificationType[]> = {
+  student: ['timetable_change'],
+  instructor: ['minutes_ready', 'timetable_change'],
+  administrator: ['occupancy_forecast_high'],
+  facility_manager: ['energy_recommendation', 'occupancy_forecast_high'],
+  it_administrator: ['camera_offline'],
+};

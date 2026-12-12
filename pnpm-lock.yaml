@@ -67,6 +67,132 @@ importers:
         specifier: 8.0.2
         version: 8.0.2
 
+  services/campus-service:
+    dependencies:
+      '@fastify/cookie':
+        specifier: 11.1.5
+        version: 11.1.5
+      '@modaragna/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@modaragna/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: 5.12.9
+        version: 5.12.9
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  services/energy-service:
+    dependencies:
+      '@fastify/cookie':
+        specifier: 11.1.5
+        version: 11.1.5
+      '@modaragna/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@modaragna/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: 5.12.9
+        version: 5.12.9
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  services/externals-sim:
+    dependencies:
+      '@fastify/cookie':
+        specifier: 11.1.5
+        version: 11.1.5
+      '@modaragna/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@modaragna/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: 5.12.9
+        version: 5.12.9
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  services/notification-service:
+    dependencies:
+      '@fastify/cookie':
+        specifier: 11.1.5
+        version: 11.1.5
+      '@modaragna/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@modaragna/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: 5.12.9
+        version: 5.12.9
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  services/occupancy-service:
+    dependencies:
+      '@fastify/cookie':
+        specifier: 11.1.5
+        version: 11.1.5
+      '@modaragna/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@modaragna/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: 5.12.9
+        version: 5.12.9
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  services/prediction-service:
+    dependencies:
+      '@fastify/cookie':
+        specifier: 11.1.5
+        version: 11.1.5
+      '@modaragna/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@modaragna/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: 5.12.9
+        version: 5.12.9
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
+  services/twin-service:
+    dependencies:
+      '@fastify/cookie':
+        specifier: 11.1.5
+        version: 11.1.5
+      '@modaragna/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@modaragna/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      fastify:
+        specifier: 5.12.9
+        version: 5.12.9
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
   services/user-service:
     dependencies:
       '@fastify/cookie':
