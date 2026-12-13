@@ -12,7 +12,8 @@ export function createDb(url: string, schema: string, max = Number(process.env.D
   return postgres(url, {
     max,
     idle_timeout: 30,
-    connection: { search_path: `${schema}, public`, application_name: `modaragna-${schema}` },
+    // search_path is also sent as a startup option: some hosted proxies (Neon) drop the plain parameter.
+    connection: { search_path: `${schema}, public`, options: `-c search_path=${schema},public`, application_name: `modaragna-${schema}` },
     transform: postgres.camel,
     onnotice: () => {},
   }) as Sql;
