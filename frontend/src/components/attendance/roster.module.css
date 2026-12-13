@@ -1,0 +1,154 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .qr {
+    order: -1;
+  }
+}
+.main {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  padding: 1rem 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.big {
+  font-size: var(--step-4);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.of {
+  font-size: var(--step-1);
+  color: var(--text-3);
+}
+.summaryMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--step--1);
+  color: var(--text-2);
+  margin-inline-end: auto;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--line);
+}
+.search {
+  position: relative;
+  min-width: 220px;
+}
+.search svg {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-3);
+}
+.search input {
+  padding-inline-start: 2.25rem;
+  min-height: 34px;
+}
+.qr {
+  position: sticky;
+  inset-block-start: 1rem;
+  width: 340px;
+  max-width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.qr:fullscreen {
+  width: 100%;
+  align-content: center;
+  background: var(--paper);
+}
+.qr:fullscreen .qrImage {
+  width: min(70vh, 80vw);
+}
+.qr:fullscreen .code {
+  font-size: 4rem;
+}
+.qrLead {
+  font-size: var(--step--1);
+  color: var(--text-2);
+}
+.qrImage {
+  width: 260px;
+  aspect-ratio: 1;
+  /* A QR code must stay dark on white to scan, in either theme. */
+  background: #fff;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  animation: fade-in 300ms var(--ease);
+}
+.qrImage :global(svg) {
+  width: 100%;
+  height: 100%;
+}
+.code {
+  font-family: var(--mono);
+  font-size: 2rem;
+  letter-spacing: 0.25em;
+  font-weight: 600;
+  color: var(--ink);
+}
+.codeRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.ring {
+  flex: none;
+}
+.ringTrack {
+  fill: none;
+  stroke: var(--mist);
+  stroke-width: 4;
+}
+.ringFill {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 100ms linear, stroke 300ms;
+}
+.ring[data-low='true'] .ringFill {
+  stroke: var(--warn-fill);
+}
+.ringText {
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.qrMeta {
+  font-size: var(--step--1);
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}

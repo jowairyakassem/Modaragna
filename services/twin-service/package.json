@@ -1,0 +1,22 @@
+{
+  "name": "@modaragna/twin-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Digital Twin: campus map, building and shared-area status, flags and history. FR5.",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsup src/main.ts --format esm --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "@modaragna/contracts": "workspace:*",
+    "@modaragna/service-kit": "workspace:*",
+    "fastify": "5.12.9",
+    "zod": "4.6.7"
+  }
+}

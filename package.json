@@ -1,0 +1,26 @@
+{
+  "name": "modaragna",
+  "private": true,
+  "description": "Modaragna (مدرجنا) — campus intelligence platform",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:coverage": "turbo run test:coverage",
+    "migrate": "pnpm -r --filter './services/*' run migrate",
+    "seed": "pnpm --filter @modaragna/seed run seed",
+    "e2e": "pnpm --filter @modaragna/e2e run test"
+  },
+  "devDependencies": {
+    "turbo": "2.11.14",
+    "typescript": "5.9.3",
+    "@types/node": "22.20.8",
+    "tsx": "4.23.15",
+    "tsup": "9.0.0",
+    "vitest": "5.1.2",
+    "@vitest/coverage-v8": "5.1.2"
+  }
+}

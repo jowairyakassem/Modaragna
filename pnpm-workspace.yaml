@@ -1,0 +1,10 @@
+packages:
+  - "frontend"
+  - "packages/*"
+  - "services/*"
+  - "tests/*"
+  - "tools/*"
+onlyBuiltDependencies:
+  - "@node-rs/argon2"
+  - esbuild
+  - sharp

@@ -1,0 +1,349 @@
+/*
+ * Modaragna design tokens.
+ * Colours come from the logo: ink navy, steel blue and cool greys.
+ * Amber and red are reserved for alerts and occupancy status, never decoration.
+ * Series colours were checked with the dataviz palette validator (light surface, all pairs).
+ */
+:root {
+  color-scheme: light;
+
+  --ink: #13294b;
+  --ink-2: #1f3a63;
+  --steel: #3d6a9e;
+  --steel-soft: #dce6f2;
+  --mist: #f3f5f8;
+  --paper: #ffffff;
+  --line: #dde2ea;
+  --line-strong: #c3ccd8;
+  --text: #13294b;
+  --text-2: #4d5d74;
+  --text-3: #5a687d;
+
+  /* status: always paired with an icon and a label */
+  --ok: #276b4d;
+  --ok-bg: #e5f2ec;
+  --warn: #875706;
+  --warn-fill: #c98a1b;
+  --warn-bg: #fbf1de;
+  --bad: #b4322e;
+  --bad-bg: #f9e5e4;
+  --idle: #9aa7b8;
+
+  /* occupancy levels on the campus plan */
+  --occ-empty: #e9edf2;
+  --occ-normal: #a9bfd9;
+  --occ-near: #e2b866;
+  --occ-full: #c9524e;
+  --occ-unavailable: #f3f5f8;
+
+  /* categorical chart series, fixed order */
+  --series-1: #2e6bb8;
+  --series-2: #d0681a;
+  --series-3: #0f8f80;
+
+  --radius: 6px;
+  --radius-sm: 4px;
+  --focus: 0 0 0 3px rgb(61 106 158 / 0.35);
+
+  --font: 'Readex Pro', system-ui, 'Segoe UI', Tahoma, sans-serif;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --step--1: 0.8125rem;
+  --step-0: 0.9375rem;
+  --step-1: 1.125rem;
+  --step-2: 1.375rem;
+  --step-3: 1.75rem;
+  --step-4: 2.5rem;
+
+  --nav-w: 248px;
+
+  /* surfaces and lines used by components (dark values below) */
+  --on-ink: #ffffff;
+  --surface-2: #fafbfd;
+  --surface-3: #f5f8fc;
+  --surface-4: #f8fafd;
+  --surface-5: #f8fafc;
+  --surface-6: #fbfcfd;
+  --ok-line: #c4e0d3;
+  --warn-line: #efd8ae;
+  --bad-line: #eec3c1;
+  --info-line: #c5d4e7;
+  --info-bg: #f0f4f9;
+  --ok-text: #1f5a41;
+  --warn-text: #6f4806;
+  --bad-text: #8a2421;
+  --bad-border: #e3b5b3;
+  --input-border: #a9b5c5;
+  --quiz-ok-line: #9fcdb7;
+  --quiz-bad-line: #e7b2b0;
+  --slot-line: #b9cbe2;
+  --scrim: rgb(19 41 75 / 0.35);
+  --scrim-nav: rgb(19 41 75 / 0.3);
+  --plan-grid: #eef1f5;
+  --plan-grid-2: #e2e7ee;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/*
+ * Dark theme: chosen in Settings (cookie mod_theme) or following the device.
+ * Contrast was checked with the same axe scan as the light theme.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #e3ebf6;
+  --ink-2: #c4d3e8;
+  --steel: #8db4e4;
+  --steel-soft: #1d3250;
+  --mist: #0d1521;
+  --paper: #141e2c;
+  --line: #263446;
+  --line-strong: #3a4b61;
+  --text: #e3ebf6;
+  --text-2: #b4c1d3;
+  --text-3: #9eacc0;
+  --ok: #6fd0a0;
+  --ok-bg: #11302a;
+  --warn: #efbb5c;
+  --warn-fill: #c98a1b;
+  --warn-bg: #30250f;
+  --bad: #f28c86;
+  --bad-bg: #3a1a1d;
+  --idle: #728198;
+  --occ-empty: #202d3e;
+  --occ-normal: #3d6496;
+  --occ-near: #b58831;
+  --occ-full: #b8443f;
+  --occ-unavailable: #18212e;
+  --series-1: #5b97e0;
+  --series-2: #dd803c;
+  --series-3: #2cb19f;
+  --focus: 0 0 0 3px rgb(141 180 228 / 0.5);
+  --on-ink: #0d1b2e;
+  --surface-2: #182433;
+  --surface-3: #1a2738;
+  --surface-4: #182433;
+  --surface-5: #182433;
+  --surface-6: #111a27;
+  --ok-line: #24594a;
+  --warn-line: #69501f;
+  --bad-line: #6b2f2e;
+  --info-line: #2e4a6c;
+  --info-bg: #172739;
+  --ok-text: #8fdcb6;
+  --warn-text: #f2ca7d;
+  --bad-text: #f6a49f;
+  --bad-border: #6b2f2e;
+  --input-border: #4b5d73;
+  --quiz-ok-line: #2f7058;
+  --quiz-bad-line: #7c3533;
+  --slot-line: #35557d;
+  --scrim: rgb(0 0 0 / 0.55);
+  --scrim-nav: rgb(0 0 0 / 0.5);
+  --plan-grid: #1a2535;
+  --plan-grid-2: #223044;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --ink: #e3ebf6;
+    --ink-2: #c4d3e8;
+    --steel: #8db4e4;
+    --steel-soft: #1d3250;
+    --mist: #0d1521;
+    --paper: #141e2c;
+    --line: #263446;
+    --line-strong: #3a4b61;
+    --text: #e3ebf6;
+    --text-2: #b4c1d3;
+    --text-3: #9eacc0;
+    --ok: #6fd0a0;
+    --ok-bg: #11302a;
+    --warn: #efbb5c;
+    --warn-fill: #c98a1b;
+    --warn-bg: #30250f;
+    --bad: #f28c86;
+    --bad-bg: #3a1a1d;
+    --idle: #728198;
+    --occ-empty: #202d3e;
+    --occ-normal: #3d6496;
+    --occ-near: #b58831;
+    --occ-full: #b8443f;
+    --occ-unavailable: #18212e;
+    --series-1: #5b97e0;
+    --series-2: #dd803c;
+    --series-3: #2cb19f;
+    --focus: 0 0 0 3px rgb(141 180 228 / 0.5);
+    --on-ink: #0d1b2e;
+    --surface-2: #182433;
+    --surface-3: #1a2738;
+    --surface-4: #182433;
+    --surface-5: #182433;
+    --surface-6: #111a27;
+    --ok-line: #24594a;
+    --warn-line: #69501f;
+    --bad-line: #6b2f2e;
+    --info-line: #2e4a6c;
+    --info-bg: #172739;
+    --ok-text: #8fdcb6;
+    --warn-text: #f2ca7d;
+    --bad-text: #f6a49f;
+    --bad-border: #6b2f2e;
+    --input-border: #4b5d73;
+    --quiz-ok-line: #2f7058;
+    --quiz-bad-line: #7c3533;
+    --slot-line: #35557d;
+    --scrim: rgb(0 0 0 / 0.55);
+    --scrim-nav: rgb(0 0 0 / 0.5);
+    --plan-grid: #1a2535;
+    --plan-grid-2: #223044;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: var(--step-0);
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--mist);
+  font-feature-settings: 'tnum' 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+h1 {
+  font-size: var(--step-3);
+}
+h2 {
+  font-size: var(--step-2);
+}
+h3 {
+  font-size: var(--step-1);
+}
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--steel);
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  border-radius: var(--radius-sm);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+.num,
+td.num,
+th.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: 1rem;
+  inset-block-start: -3rem;
+  background: var(--ink);
+  color: var(--on-ink);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  z-index: 100;
+}
+.skip-link:focus {
+  inset-block-start: 1rem;
+}
+
+/* Motion. Short, purposeful, and off entirely when the device asks for reduced motion. */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+.page-enter {
+  animation: rise-in 220ms var(--ease) both;
+}
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--mist) 0%, var(--line) 50%, var(--mist) 100%);
+  background-size: 300% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+  }
+  .skeleton {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .status-dot {
+    forced-color-adjust: none;
+  }
+}
+
+[dir='rtl'] .flip-rtl {
+  transform: scaleX(-1);
+}

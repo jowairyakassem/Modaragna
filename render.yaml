@@ -1,0 +1,41 @@
+# Render Blueprint for the public demo: one container running every service
+# (tools/all-in-one) and a free Postgres database. The web app runs on Vercel and
+# reaches this service at https://<name>.onrender.com/api/<service>/...
+# Production uses docker-compose.yml instead; see docs/deployment.md.
+services:
+  - type: web
+    name: modaragna-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: claude/project-thread-hcfa2l
+    dockerfilePath: ./infra/docker/demo.Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: modaragna-db
+          property: connectionString
+      - key: INTERNAL_SERVICE_SECRET
+        generateValue: true
+      - key: JWT_KEY_SEED
+        generateValue: true
+      - key: SEED_ON_START
+        value: "true"
+      - key: SIMULATE_EXTERNALS
+        value: "true"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: PUBLIC_APP_URL
+        value: https://modaragna-demo.vercel.app
+      - key: LOG_LEVEL
+        value: info
+      # Optional, add later in the Render dashboard: ANTHROPIC_API_KEY, OPENAI_API_KEY, SMTP_*
+
+databases:
+  - name: modaragna-db
+    plan: free
+    region: frankfurt
+    databaseName: modaragna
+    user: modaragna

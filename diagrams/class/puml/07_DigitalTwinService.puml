@@ -1,0 +1,148 @@
+@startuml 07_DigitalTwinService_SOLID
+title Level 3: Code - Class Diagram (Digital Twin Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface ITwin <<provided>>
+  interface ITwinView <<provided>> {
+    +getTwinView(buildingId) : TwinState
+    +getRoomState(roomId) : RoomState
+  }
+  ITwin -up-|> ITwinView
+}
+
+package "Internal Interfaces (between components)" #F7F7F7 {
+  interface ITwinState <<internal>> {
+    +buildState(buildingId) : TwinState
+    +refresh(buildingId) : void
+  }
+}
+
+package "Digital Twin Service" #EDF2FA {
+  class DigitalTwinServiceFacade <<service>> {
+    -twinView : ITwinView
+    +DigitalTwinServiceFacade(twinView)
+  }
+  class TwinStateBuilderComponent <<component>> {
+    -campus : ICampus
+    -occupancy : IOccupancy
+    -prediction : IPrediction
+    -energy : IEnergy
+    -writer : ITwinStateWriter
+    -reader : ITwinStateReader
+    +TwinStateBuilderComponent(...)
+  }
+  class TwinViewerComponent <<component>> {
+    -state : ITwinState
+    -users : IUserService
+    +TwinViewerComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface ITwinStateWriter {
+    +saveSnapshot(state : TwinState) : void
+  }
+  interface ITwinStateReader {
+    +findLatest(buildingId) : TwinState
+  }
+  interface ITwinDB <<required>>
+  ITwinDB -up-|> ITwinStateWriter
+  ITwinDB -up-|> ITwinStateReader
+  interface ICampus <<from Campus Service>> {
+    +listRooms(buildingId) : List<RoomInfo>
+  }
+  interface IOccupancy <<from Occupancy Service>> {
+    +getCurrentOccupancy(roomId) : OccupancyReading
+  }
+  interface IPrediction <<from Prediction Service>> {
+    +predict(roomId, horizon) : PredictionInfo
+  }
+  interface IEnergy <<from Energy Service>> {
+    +getRecommendations(buildingId) : List<RecommendationInfo>
+  }
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class TwinState {
+    -buildingId : String
+    -updatedAt : DateTime
+  }
+  class RoomState {
+    -roomId : String
+    -occupancy : int
+    -predictedOccupancy : int
+    -energyStatus : String
+  }
+  TwinState "1" *-- "1..*" RoomState
+  class OccupancyReading <<DTO>>
+  class PredictionInfo <<DTO>>
+  class RecommendationInfo <<DTO>>
+  class RoomInfo <<DTO>>
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class TwinDBAdapter
+  class InMemoryTwinDB <<test double>>
+}
+
+package "External Systems" #FDEDEE {
+  class "Twin DB" as DB_SYS <<database>>
+}
+
+DigitalTwinServiceFacade .up.|> ITwin
+DigitalTwinServiceFacade "1" -up-> "1" ITwinView : delegates
+TwinStateBuilderComponent .up.|> ITwinState
+TwinViewerComponent .up.|> ITwinView
+TwinStateBuilderComponent "1" -down-> "1" ICampus : looks up rooms via
+TwinStateBuilderComponent "1" -down-> "1" IOccupancy : reads occupancy via
+TwinStateBuilderComponent "1" -down-> "1" IPrediction : reads forecast via
+TwinStateBuilderComponent "1" -down-> "1" IEnergy : reads energy via
+TwinStateBuilderComponent "1" -down-> "1" ITwinStateWriter : saves via
+TwinStateBuilderComponent "1" -down-> "1" ITwinStateReader : reads via
+TwinViewerComponent "1" -up-> "1" ITwinState : gets state via
+TwinViewerComponent "1" -down-> "1" IUserService : validates token via
+TwinDBAdapter .up.|> ITwinDB
+InMemoryTwinDB .up.|> ITwinDB
+TwinDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+ITwinDB "1" -down- "0..*" TwinState : stores
+ITwinDB -[hidden]down-> TwinState
+@enduml

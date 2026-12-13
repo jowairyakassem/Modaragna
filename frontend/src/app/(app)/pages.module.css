@@ -1,0 +1,194 @@
+.stack {
+  display: grid;
+  gap: 1.5rem;
+}
+.stackSm {
+  display: grid;
+  gap: 0.75rem;
+}
+.cols {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+}
+.colsEven {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+@media (max-width: 1100px) {
+  .cols,
+  .colsEven {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.spread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.muted {
+  color: var(--text-3);
+  font-size: var(--step--1);
+}
+.small {
+  font-size: var(--step--1);
+}
+
+/* A plain list separated by hairlines */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list > li {
+  padding: 0.875rem 1.25rem;
+  border-block-end: 1px solid var(--line);
+}
+.list > li:last-child {
+  border-block-end: 0;
+}
+.itemTitle {
+  display: block;
+  font-weight: 500;
+}
+.itemMeta {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--step--1);
+  margin-block-start: 0.125rem;
+}
+.itemLink {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  margin: -0.875rem -1.25rem;
+  padding: 0.875rem 1.25rem;
+}
+.itemLink:hover {
+  background: var(--surface-2);
+  color: inherit;
+}
+.itemLink:hover .itemTitle {
+  color: var(--steel);
+}
+
+/* Time column used for schedules */
+.slot {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: center;
+}
+.slotTime {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--step--1);
+  color: var(--text-2);
+  line-height: 1.35;
+}
+.slotTime strong {
+  display: block;
+  color: var(--ink);
+  font-weight: 500;
+  font-size: var(--step-0);
+}
+.now {
+  position: relative;
+}
+.now::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 0;
+  width: 3px;
+  background: var(--steel);
+}
+
+/* Meter: a thin bar with the value written beside it */
+.meter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.5rem;
+  align-items: center;
+  gap: 0.75rem;
+}
+.meterTrack {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--mist);
+  overflow: hidden;
+}
+.meterFill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--series-1);
+}
+.meterValue {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--step--1);
+  font-weight: 500;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+.chip {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--mist);
+  border: 1px solid var(--line);
+  font-size: var(--step--1);
+}
+
+.prose {
+  line-height: 1.75;
+  max-width: 72ch;
+}
+.prose p + p {
+  margin-block-start: 0.75rem;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.kpis > * {
+  padding: 1rem 1.25rem;
+  border-inline-end: 1px solid var(--line);
+}
+.kpis > *:last-child {
+  border-inline-end: 0;
+}
+@media (max-width: 700px) {
+  .kpis > * {
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--line);
+  }
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+.toolbar > * {
+  min-width: 160px;
+}

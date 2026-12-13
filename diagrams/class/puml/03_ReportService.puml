@@ -1,0 +1,182 @@
+@startuml 03_ReportService_SOLID
+title Level 3: Code - Class Diagram (Report Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface IReport <<provided>>
+  interface IReportBuild <<provided>> {
+    +buildReport(request : ReportRequest) : Report
+    +getReport(reportId) : Report
+    +listReports(userId) : List<Report>
+  }
+  IReport -up-|> IReportBuild
+  interface IReportExport <<provided>> {
+    +exportReport(reportId, format : ExportFormat) : ExportedFile
+  }
+  IReport -up-|> IReportExport
+}
+
+package "Report Service" #EDF2FA {
+  class ReportServiceFacade <<service>> {
+    -reportBuild : IReportBuild
+    -reportExport : IReportExport
+    +ReportServiceFacade(reportBuild, reportExport)
+  }
+  class ReportBuilderComponent <<component>> {
+    -campus : ICampus
+    -occupancy : IOccupancy
+    -prediction : IPrediction
+    -energy : IEnergy
+    -writer : IReportWriter
+    -reader : IReportReader
+    +ReportBuilderComponent(...)
+  }
+  class ReportExporterComponent <<component>> {
+    -builder : IReportBuild
+    -formatters : IExportFormatter
+    -users : IUserService
+    +ReportExporterComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface IReportWriter {
+    +save(r : Report) : Report
+  }
+  interface IReportReader {
+    +findById(reportId) : Report
+    +findByUser(userId) : List<Report>
+  }
+  interface IReportDB <<required>>
+  IReportDB -up-|> IReportWriter
+  IReportDB -up-|> IReportReader
+  interface ICampus <<from Campus Service>> {
+    +listRooms(buildingId) : List<RoomInfo>
+  }
+  interface IOccupancy <<from Occupancy Service>> {
+    +getHistory(roomId, from, to) : List<OccupancyReading>
+  }
+  interface IPrediction <<from Prediction Service>> {
+    +predict(roomId, horizon) : PredictionInfo
+  }
+  interface IEnergy <<from Energy Service>> {
+    +getRecommendations(buildingId) : List<RecommendationInfo>
+  }
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+  interface IExportFormatter <<strategy>> {
+    +format() : ExportFormat
+    +export(report : Report) : ExportedFile
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class Report {
+    -reportId : String
+    -type : ReportType
+    -createdBy : String
+    -createdAt : DateTime
+    -content : String
+  }
+  class ReportRequest {
+    -type : ReportType
+    -from : DateTime
+    -to : DateTime
+    -scope : String
+  }
+  enum ReportType {
+    OCCUPANCY
+    ENERGY
+    PREDICTION
+    CAMPUS
+  }
+  enum ExportFormat {
+    PDF
+    XLSX
+    CSV
+  }
+  class ExportedFile {
+    -fileName : String
+    -format : ExportFormat
+    -bytes : byte[]
+  }
+  Report --> ReportType
+  ReportRequest --> ReportType
+  ExportedFile --> ExportFormat
+  class OccupancyReading <<DTO>>
+  class PredictionInfo <<DTO>>
+  class RecommendationInfo <<DTO>>
+  class RoomInfo <<DTO>>
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class ReportDBAdapter
+  class InMemoryReportDB <<test double>>
+  class PdfFormatter
+  class ExcelFormatter
+  class CsvFormatter
+}
+
+package "External Systems" #FDEDEE {
+  class "Report DB" as DB_SYS <<database>>
+}
+
+ReportServiceFacade .up.|> IReport
+ReportServiceFacade "1" -up-> "1" IReportBuild : delegates
+ReportServiceFacade "1" -up-> "1" IReportExport : delegates
+ReportBuilderComponent .up.|> IReportBuild
+ReportExporterComponent .up.|> IReportExport
+ReportBuilderComponent "1" -down-> "1" ICampus : looks up rooms via
+ReportBuilderComponent "1" -down-> "1" IOccupancy : reads occupancy via
+ReportBuilderComponent "1" -down-> "1" IPrediction : reads forecast via
+ReportBuilderComponent "1" -down-> "1" IEnergy : reads energy via
+ReportBuilderComponent "1" -down-> "1" IReportWriter : saves via
+ReportBuilderComponent "1" -down-> "1" IReportReader : reads via
+ReportExporterComponent "1" -up-> "1" IReportBuild : builds via
+ReportExporterComponent "1" -down-> "1" IExportFormatter : exports via
+ReportExporterComponent "1" -down-> "1" IUserService : validates token via
+ReportDBAdapter .up.|> IReportDB
+InMemoryReportDB .up.|> IReportDB
+ReportDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+PdfFormatter .up.|> IExportFormatter
+ExcelFormatter .up.|> IExportFormatter
+CsvFormatter .up.|> IExportFormatter
+IReportDB "1" -down- "0..*" Report : stores
+IReportDB -[hidden]down-> Report
+@enduml

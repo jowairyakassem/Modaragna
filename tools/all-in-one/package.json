@@ -1,0 +1,35 @@
+{
+  "name": "@modaragna/all-in-one",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs every service in one process behind one port, for small demo hosts. Not for production.",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modaragna/attendance-service": "workspace:*",
+    "@modaragna/campus-service": "workspace:*",
+    "@modaragna/contracts": "workspace:*",
+    "@modaragna/energy-service": "workspace:*",
+    "@modaragna/externals-sim": "workspace:*",
+    "@modaragna/lecture-service": "workspace:*",
+    "@modaragna/minutes-service": "workspace:*",
+    "@modaragna/notification-service": "workspace:*",
+    "@modaragna/occupancy-service": "workspace:*",
+    "@modaragna/prediction-service": "workspace:*",
+    "@modaragna/report-service": "workspace:*",
+    "@modaragna/search-service": "workspace:*",
+    "@modaragna/seed": "workspace:*",
+    "@modaragna/service-kit": "workspace:*",
+    "@modaragna/timetable-service": "workspace:*",
+    "@modaragna/twin-service": "workspace:*",
+    "@modaragna/user-service": "workspace:*",
+    "tsx": "4.23.15"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.20.8"
+  }
+}

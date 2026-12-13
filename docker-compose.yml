@@ -1,0 +1,184 @@
+# Modaragna: the whole platform on one machine.
+#   node scripts/setup-env.mjs        # once: creates .env with fresh secrets
+#   docker compose up -d --build
+#   docker compose run --rm seed      # once: loads the labelled demo data
+# Open http://localhost:8080 (mail caught by Mailpit at http://localhost:8025).
+
+name: modaragna
+
+x-service: &service
+  restart: unless-stopped
+  env_file: ${ENV_FILE:-.env}
+  depends_on:
+    db:
+      condition: service_healthy
+  networks: [internal]
+
+x-env: &env
+  NODE_ENV: production
+  DATABASE_URL_TEMPLATE: postgres://{schema}_svc:${SERVICE_DB_PASSWORD:?run scripts/setup-env.mjs}@db:5432/modaragna
+  SMTP_HOST: ${SMTP_HOST_DOCKER:-mail}
+  SMTP_PORT: ${SMTP_PORT_DOCKER:-1025}
+  PUBLIC_APP_URL: ${PUBLIC_APP_URL_DOCKER:-http://localhost:8080}
+  USER_SERVICE_URL: http://user:4001
+  CAMPUS_SERVICE_URL: http://campus:4002
+  OCCUPANCY_SERVICE_URL: http://occupancy:4003
+  TWIN_SERVICE_URL: http://twin:4004
+  PREDICTION_SERVICE_URL: http://prediction:4005
+  ENERGY_SERVICE_URL: http://energy:4006
+  LECTURE_SERVICE_URL: http://lecture:4007
+  MINUTES_SERVICE_URL: http://minutes:4008
+  SEARCH_SERVICE_URL: http://search:4009
+  NOTIFICATION_SERVICE_URL: http://notification:4010
+  REPORT_SERVICE_URL: http://report:4011
+  TIMETABLE_SERVICE_URL: http://timetable:4012
+  ATTENDANCE_SERVICE_URL: http://attendance:4013
+  EXTERNALS_SERVICE_URL: http://externals:4100
+
+x-build: &build
+  context: .
+  dockerfile: infra/docker/service.Dockerfile
+  target: runtime
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: modaragna
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup-env.mjs}
+      SERVICE_DB_PASSWORD: ${SERVICE_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d modaragna"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+  mail:
+    image: axllent/mailpit:v1.35
+    restart: unless-stopped
+    ports: ["127.0.0.1:${MAILPIT_PORT:-8025}:8025"]
+    networks: [internal]
+
+  user:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: user-service } }
+    image: modaragna/user-service
+    environment: { <<: *env, PORT: 4001 }
+  campus:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: campus-service } }
+    image: modaragna/campus-service
+    environment: { <<: *env, PORT: 4002 }
+  occupancy:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: occupancy-service } }
+    image: modaragna/occupancy-service
+    environment: { <<: *env, PORT: 4003 }
+  twin:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: twin-service } }
+    image: modaragna/twin-service
+    environment: { <<: *env, PORT: 4004 }
+  prediction:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: prediction-service } }
+    image: modaragna/prediction-service
+    environment: { <<: *env, PORT: 4005 }
+  energy:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: energy-service } }
+    image: modaragna/energy-service
+    environment: { <<: *env, PORT: 4006 }
+  lecture:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: lecture-service } }
+    image: modaragna/lecture-service
+    environment: { <<: *env, PORT: 4007, RECORDINGS_DIR: /data/recordings }
+    volumes: [recordings:/data/recordings]
+  minutes:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: minutes-service } }
+    image: modaragna/minutes-service
+    environment: { <<: *env, PORT: 4008 }
+    # Reads uploaded recordings (at the path the lecture service reports) for transcription.
+    volumes: [recordings:/data/recordings:ro]
+  search:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: search-service } }
+    image: modaragna/search-service
+    environment: { <<: *env, PORT: 4009 }
+  notification:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: notification-service } }
+    image: modaragna/notification-service
+    environment: { <<: *env, PORT: 4010 }
+  report:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: report-service } }
+    image: modaragna/report-service
+    environment: { <<: *env, PORT: 4011 }
+  timetable:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: timetable-service } }
+    image: modaragna/timetable-service
+    environment: { <<: *env, PORT: 4012 }
+  attendance:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: attendance-service } }
+    image: modaragna/attendance-service
+    environment: { <<: *env, PORT: 4013 }
+  externals:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: externals-sim } }
+    image: modaragna/externals-sim
+    environment: { <<: *env, PORT: 4100 }
+
+  web:
+    restart: unless-stopped
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    image: modaragna/web
+    env_file: ${ENV_FILE:-.env}
+    environment: { <<: *env, PORT: 3000 }
+    depends_on: [user]
+    networks: [internal]
+
+  gateway:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${GATEWAY_PORT:-8080}:80"
+      - "${GATEWAY_TLS_PORT:-443}:443"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [web]
+    networks: [internal]
+
+  # One-off: docker compose run --rm seed   (add --reset to start over)
+  seed:
+    profiles: [tools]
+    build: { context: ., dockerfile: infra/docker/service.Dockerfile, target: tools }
+    image: modaragna/tools
+    env_file: ${ENV_FILE:-.env}
+    environment: { <<: *env, RECORDINGS_DIR: /data/recordings }
+    volumes: [recordings:/data/recordings]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+
+volumes:
+  pgdata:
+  recordings:
+  caddy-data:
+
+networks:
+  internal:

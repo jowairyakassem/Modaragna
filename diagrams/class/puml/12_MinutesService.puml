@@ -1,0 +1,176 @@
+@startuml 12_MinutesService_SOLID
+title Level 3: Code - Class Diagram (Minutes Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface IMinutes <<provided>>
+  interface IMinutesRead <<provided>> {
+    +generateMinutes(recordingId) : Minutes
+    +getMinutes(lectureId) : Minutes
+    +listMinutes(courseCode) : List<Minutes>
+  }
+  IMinutes -up-|> IMinutesRead
+  interface ITranscribe <<provided>> {
+    +requestTranscription(recordingId) : String
+    +getStatus(jobId) : JobStatus
+  }
+  IMinutes -up-|> ITranscribe
+}
+
+package "Internal Interfaces (between components)" #F7F7F7 {
+  interface ITranscript <<internal>> {
+    +getTranscript(recordingId) : Transcript
+  }
+  interface INotifyReady <<internal>> {
+    +notifyMinutesReady(minutesId) : void
+  }
+}
+
+package "Minutes Service" #EDF2FA {
+  class MinutesServiceFacade <<service>> {
+    -minutesRead : IMinutesRead
+    -transcribe : ITranscribe
+    +MinutesServiceFacade(minutesRead, transcribe)
+  }
+  class TranscriberComponent <<component>> {
+    -lectures : ILecture
+    -stt : ISpeechToText
+    +TranscriberComponent(...)
+  }
+  class MinutesGeneratorComponent <<component>> {
+    -transcripts : ITranscript
+    -summarizer : ISummarizer
+    -notifier : INotifyReady
+    -users : IUserService
+    -writer : IMinutesWriter
+    -reader : IMinutesReader
+    +MinutesGeneratorComponent(...)
+  }
+  class ReadyNotifierComponent <<component>> {
+    -notification : INotification
+    +ReadyNotifierComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface IMinutesWriter {
+    +save(m : Minutes) : Minutes
+  }
+  interface IMinutesReader {
+    +findByLecture(lectureId) : Minutes
+    +findByCourse(courseCode) : List<Minutes>
+  }
+  interface IMinutesDB <<required>>
+  IMinutesDB -up-|> IMinutesWriter
+  IMinutesDB -up-|> IMinutesReader
+  interface ILecture <<from Lecture Service>> {
+    +getRecording(recordingId) : RecordingInfo
+  }
+  interface INotification <<from Notification Service>> {
+    +send(n : NotificationMessage) : void
+  }
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+  interface ISpeechToText <<strategy>> {
+    +transcribe(audio : byte[]) : Transcript
+  }
+  interface ISummarizer <<strategy>> {
+    +summarize(t : Transcript) : Minutes
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class Transcript {
+    -transcriptId : String
+    -recordingId : String
+    -text : String
+    -language : String
+  }
+  class Minutes {
+    -minutesId : String
+    -lectureId : String
+    -summary : String
+    -keyPoints : List<String>
+    -createdAt : DateTime
+  }
+  enum JobStatus {
+    QUEUED
+    RUNNING
+    DONE
+    FAILED
+  }
+  class NotificationMessage <<DTO>>
+  class RecordingInfo <<DTO>>
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class MinutesDBAdapter
+  class InMemoryMinutesDB <<test double>>
+  class WhisperSpeechToText
+  class LlmSummarizer
+}
+
+package "External Systems" #FDEDEE {
+  class "Minutes DB" as DB_SYS <<database>>
+}
+
+MinutesServiceFacade .up.|> IMinutes
+MinutesServiceFacade "1" -up-> "1" IMinutesRead : delegates
+MinutesServiceFacade "1" -up-> "1" ITranscribe : delegates
+TranscriberComponent .up.|> ITranscribe
+TranscriberComponent .up.|> ITranscript
+MinutesGeneratorComponent .up.|> IMinutesRead
+ReadyNotifierComponent .up.|> INotifyReady
+TranscriberComponent "1" -down-> "1" ILecture : reads lecture via
+TranscriberComponent "1" -down-> "1" ISpeechToText : transcribes via
+MinutesGeneratorComponent "1" -up-> "1" ITranscript : reads transcript via
+MinutesGeneratorComponent "1" -down-> "1" ISummarizer : summarizes via
+MinutesGeneratorComponent "1" -up-> "1" INotifyReady : signals via
+MinutesGeneratorComponent "1" -down-> "1" IUserService : validates token via
+MinutesGeneratorComponent "1" -down-> "1" IMinutesWriter : saves via
+MinutesGeneratorComponent "1" -down-> "1" IMinutesReader : reads via
+ReadyNotifierComponent "1" -down-> "1" INotification : notifies via
+MinutesDBAdapter .up.|> IMinutesDB
+InMemoryMinutesDB .up.|> IMinutesDB
+MinutesDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+WhisperSpeechToText .up.|> ISpeechToText
+LlmSummarizer .up.|> ISummarizer
+IMinutesDB "1" -down- "0..*" Minutes : stores
+IMinutesDB -[hidden]down-> Transcript
+@enduml

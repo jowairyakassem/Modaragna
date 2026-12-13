@@ -1,0 +1,15 @@
+node_modules
+dist
+.next
+coverage
+.turbo
+*.log
+.env
+.env.*
+!.env.example
+data/
+test-results/
+playwright-report/
+tsconfig.tsbuildinfo
+next-env.d.ts
+frontend/AGENTS.md

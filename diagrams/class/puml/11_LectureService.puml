@@ -1,0 +1,119 @@
+@startuml 11_LectureService_SOLID
+title Level 3: Code - Class Diagram (Lecture Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface ILecture <<provided>>
+  interface IRecording <<provided>> {
+    +startRecording(sessionId) : Recording
+    +stopRecording(recordingId) : Recording
+    +getRecording(recordingId) : Recording
+    +listRecordings(courseCode) : List<Recording>
+  }
+  ILecture -up-|> IRecording
+}
+
+package "Lecture Service" #EDF2FA {
+  class LectureServiceFacade <<service>> {
+    -recording : IRecording
+    +LectureServiceFacade(recording)
+  }
+  class RecordingManagerComponent <<component>> {
+    -writer : IRecordingWriter
+    -reader : IRecordingReader
+    -users : IUserService
+    +RecordingManagerComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface IRecordingWriter {
+    +save(r : Recording) : Recording
+    +updateStatus(recordingId, s : RecordingStatus) : void
+  }
+  interface IRecordingReader {
+    +findById(recordingId) : Recording
+    +findByCourse(courseCode) : List<Recording>
+  }
+  interface ILectureStore <<required>>
+  ILectureStore -up-|> IRecordingWriter
+  ILectureStore -up-|> IRecordingReader
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class Recording {
+    -recordingId : String
+    -sessionId : String
+    -instructorId : String
+    -startedAt : DateTime
+    -endedAt : DateTime
+    -storageUri : String
+    -status : RecordingStatus
+  }
+  enum RecordingStatus {
+    RECORDING
+    COMPLETED
+    FAILED
+  }
+  Recording --> RecordingStatus
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class LectureStoreAdapter
+  class InMemoryLectureStore <<test double>>
+}
+
+package "External Systems" #FDEDEE {
+  class "Lecture Store" as DB_SYS <<database>>
+}
+
+LectureServiceFacade .up.|> ILecture
+LectureServiceFacade "1" -up-> "1" IRecording : delegates
+RecordingManagerComponent .up.|> IRecording
+RecordingManagerComponent "1" -down-> "1" IRecordingWriter : saves via
+RecordingManagerComponent "1" -down-> "1" IRecordingReader : reads via
+RecordingManagerComponent "1" -down-> "1" IUserService : validates token via
+LectureStoreAdapter .up.|> ILectureStore
+InMemoryLectureStore .up.|> ILectureStore
+LectureStoreAdapter "1" -down-> "1" DB_SYS : reads / writes
+ILectureStore "1" -down- "0..*" Recording : stores
+ILectureStore -[hidden]down-> Recording
+@enduml

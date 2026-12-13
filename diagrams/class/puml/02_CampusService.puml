@@ -1,0 +1,151 @@
+@startuml 02_CampusService_SOLID
+title Level 3: Code - Class Diagram (Campus Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface ICampus <<provided>>
+  interface IStructure <<provided>> {
+    +addBuilding(b : Building) : Building
+    +addFloor(buildingId, f : Floor) : Floor
+    +addRoom(floorId, r : Room) : Room
+    +updateRoom(r : Room) : Room
+    +removeRoom(roomId) : void
+    +getStructure() : List<Building>
+  }
+  ICampus -up-|> IStructure
+  interface ILocation <<provided>> {
+    +findRoom(roomId) : Room
+    +locate(code : String) : Room
+    +getRoomsByFloor(floorId) : List<Room>
+    +getRoomsByBuilding(buildingId) : List<Room>
+  }
+  ICampus -up-|> ILocation
+}
+
+package "Campus Service" #EDF2FA {
+  class CampusServiceFacade <<service>> {
+    -structure : IStructure
+    -location : ILocation
+    +CampusServiceFacade(structure, location)
+  }
+  class StructureManagerComponent <<component>> {
+    -store : IStructureStore
+    -users : IUserService
+    +StructureManagerComponent(...)
+  }
+  class LocationLookupComponent <<component>> {
+    -structure : IStructure
+    -store : ILocationStore
+    +LocationLookupComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface IStructureStore {
+    +saveBuilding(b : Building) : Building
+    +saveFloor(f : Floor) : Floor
+    +saveRoom(r : Room) : Room
+    +deleteRoom(roomId) : void
+  }
+  interface ILocationStore {
+    +findRoomById(roomId) : Room
+    +findRoomByCode(code) : Room
+    +findRoomsByFloor(floorId) : List<Room>
+    +findRoomsByBuilding(buildingId) : List<Room>
+  }
+  interface ICampusDB <<required>>
+  ICampusDB -up-|> IStructureStore
+  ICampusDB -up-|> ILocationStore
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class Building {
+    -buildingId : String
+    -name : String
+  }
+  class Floor {
+    -floorId : String
+    -buildingId : String
+    -level : int
+  }
+  class Room {
+    -roomId : String
+    -code : String
+    -floorId : String
+    -capacity : int
+    -type : RoomType
+  }
+  enum RoomType {
+    LECTURE_HALL
+    LAB
+    OFFICE
+    MEETING_ROOM
+  }
+  Building "1" *-- "1..*" Floor
+  Floor "1" *-- "1..*" Room
+  Room --> RoomType
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class CampusDBAdapter
+  class InMemoryCampusDB <<test double>>
+}
+
+package "External Systems" #FDEDEE {
+  class "Campus DB" as DB_SYS <<database>>
+}
+
+CampusServiceFacade .up.|> ICampus
+CampusServiceFacade "1" -up-> "1" IStructure : delegates
+CampusServiceFacade "1" -up-> "1" ILocation : delegates
+StructureManagerComponent .up.|> IStructure
+LocationLookupComponent .up.|> ILocation
+StructureManagerComponent "1" -down-> "1" IStructureStore : persists via
+StructureManagerComponent "1" -down-> "1" IUserService : validates token via
+LocationLookupComponent "1" -up-> "1" IStructure : queries via
+LocationLookupComponent "1" -down-> "1" ILocationStore : persists via
+CampusDBAdapter .up.|> ICampusDB
+InMemoryCampusDB .up.|> ICampusDB
+CampusDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+IStructureStore "1" -down- "0..*" Building : stores
+ILocationStore "1" -down- "0..*" Room : stores
+ICampusDB -[hidden]down-> Building
+@enduml

@@ -1,0 +1,23 @@
+{
+  "name": "@modaragna/lecture-service",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Lecture Management: receives, stores and lists lecture recordings. FR8.",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "node dist/main.js",
+    "build": "tsup src/main.ts --format esm --clean",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.5",
+    "@modaragna/contracts": "workspace:*",
+    "@modaragna/service-kit": "workspace:*",
+    "fastify": "5.12.9",
+    "zod": "4.6.7",
+    "@fastify/multipart": "10.1.10"
+  }
+}
