@@ -34,14 +34,15 @@ export function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
-type Opts = Omit<RequestInit, 'body'> & { body?: unknown; raw?: boolean };
+/** background: a poll the person did not ask for; on an ended session it fails quietly instead of going to sign-in. */
+type Opts = Omit<RequestInit, 'body'> & { body?: unknown; raw?: boolean; background?: boolean };
 
 /**
  * Browser calls go to /api/<service>/..., which the gateway routes to the service.
  * An expired access token is refreshed once; if that fails the person is sent to sign in.
  */
 export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T> {
-  const { body, raw, ...rest } = opts;
+  const { body, raw, background, ...rest } = opts;
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   const init: RequestInit = {
     ...rest,
@@ -58,6 +59,7 @@ export async function api<T = unknown>(path: string, opts: Opts = {}): Promise<T
     // Background polling must not keep an idle session alive, so only refresh after recent activity.
     if (idleFor() < IDLE_LIMIT_MS && (await refreshSession())) res = await fetch(`/api${path}`, init);
     if (res.status === 401) {
+      if (background) throw new ApiError(401, 'session_expired', 'Session expired');
       window.location.assign(`/login?expired=1&next=${encodeURIComponent(location.pathname + location.search)}`);
       throw new ApiError(401, 'session_expired', 'Session expired');
     }

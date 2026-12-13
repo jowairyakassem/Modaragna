@@ -76,7 +76,7 @@
   padding: 0.875rem 1.25rem;
 }
 .itemLink:hover {
-  background: #fafbfd;
+  background: var(--surface-2);
   color: inherit;
 }
 .itemLink:hover .itemTitle {

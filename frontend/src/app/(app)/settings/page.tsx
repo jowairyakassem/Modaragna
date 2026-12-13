@@ -5,7 +5,7 @@ import { getMe } from '@/lib/session';
 import { serverFetch } from '@/lib/api-server';
 import { pick } from '@/lib/pick';
 import { PageHeader, Panel } from '@/components/ui';
-import { AlertsForm, LanguageForm, PasswordForm } from '@/components/account/settings-forms';
+import { AlertsForm, LanguageForm, PasswordForm, ThemeForm } from '@/components/account/settings-forms';
 import s from '../pages.module.css';
 
 export const metadata: Metadata = { title: 'Settings' };
@@ -46,6 +46,9 @@ export default async function SettingsPage() {
           </Panel>
           <Panel title={m.settings.language} description={m.settings.languageLead}>
             <LanguageForm />
+          </Panel>
+          <Panel title={m.theme.title} description={m.theme.lead}>
+            <ThemeForm />
           </Panel>
         </div>
       </div>

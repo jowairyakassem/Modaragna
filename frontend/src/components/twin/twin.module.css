@@ -6,15 +6,15 @@
   width: 100%;
   height: auto;
   display: block;
-  background: #fbfcfd;
+  background: var(--surface-6);
   border-radius: var(--radius-sm);
 }
 .gridMinor {
-  stroke: #eef1f5;
+  stroke: var(--plan-grid);
   stroke-width: 1;
 }
 .gridMajor {
-  stroke: #e2e7ee;
+  stroke: var(--plan-grid-2);
   stroke-width: 1;
 }
 .building {
@@ -29,7 +29,8 @@
 .footprint {
   stroke: var(--ink);
   stroke-width: 1.5;
-  transition: stroke-width 120ms;
+  /* Occupancy changes glide from one colour to the next instead of jumping. */
+  transition: stroke-width 120ms, fill 700ms var(--ease);
 }
 .building:hover .footprint {
   stroke-width: 2.5;
@@ -42,6 +43,12 @@
   stroke-width: 4;
 }
 .code,
+.codeLight,
+.pct,
+.pctLight {
+  transition: fill 700ms var(--ease);
+}
+.code,
 .codeLight {
   font-size: 19px;
   font-weight: 600;
@@ -50,7 +57,7 @@
 }
 .codeLight,
 .pctLight {
-  fill: #fff;
+  fill: var(--on-ink);
 }
 .pct,
 .pctLight {
@@ -63,13 +70,16 @@
   color: var(--ink);
 }
 .iconLight {
-  color: #fff;
+  color: var(--on-ink);
 }
 .fcTrack {
   fill: var(--line);
 }
 .fcFill {
   fill: var(--ink);
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition: transform 700ms var(--ease), fill 300ms;
 }
 .fcFill[data-low='true'] {
   fill: var(--text-3);
@@ -140,6 +150,7 @@
 .areaMeter div {
   height: 100%;
   background: var(--ink);
+  transition: width 700ms var(--ease);
 }
 
 .areaRow > span {

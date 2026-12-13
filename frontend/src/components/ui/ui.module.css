@@ -27,11 +27,11 @@
 }
 .primary {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 .primary:hover:not(:disabled) {
   background: var(--ink-2);
-  color: #fff;
+  color: var(--on-ink);
 }
 .secondary {
   background: var(--paper);
@@ -53,7 +53,7 @@
 }
 .danger {
   background: var(--paper);
-  border-color: #e3b5b3;
+  border-color: var(--bad-border);
   color: var(--bad);
 }
 .danger:hover:not(:disabled) {
@@ -103,7 +103,7 @@
   transition: border-color 120ms;
 }
 .input:hover {
-  border-color: #a9b5c5;
+  border-color: var(--input-border);
 }
 .input:focus {
   outline: none;
@@ -201,22 +201,22 @@ select.input {
 .tag_ok {
   background: var(--ok-bg);
   color: var(--ok);
-  border-color: #c4e0d3;
+  border-color: var(--ok-line);
 }
 .tag_warn {
   background: var(--warn-bg);
   color: var(--warn);
-  border-color: #efd8ae;
+  border-color: var(--warn-line);
 }
 .tag_bad {
   background: var(--bad-bg);
   color: var(--bad);
-  border-color: #eec3c1;
+  border-color: var(--bad-line);
 }
 .tag_info {
   background: var(--steel-soft);
   color: var(--ink-2);
-  border-color: #c5d4e7;
+  border-color: var(--info-line);
 }
 
 /* Inline notices */
@@ -235,23 +235,23 @@ select.input {
   margin-block-start: 2px;
 }
 .notice_ok {
-  border-color: #c4e0d3;
+  border-color: var(--ok-line);
   background: var(--ok-bg);
-  color: #1f5a41;
+  color: var(--ok-text);
 }
 .notice_warn {
-  border-color: #efd8ae;
+  border-color: var(--warn-line);
   background: var(--warn-bg);
-  color: #6f4806;
+  color: var(--warn-text);
 }
 .notice_bad {
-  border-color: #eec3c1;
+  border-color: var(--bad-line);
   background: var(--bad-bg);
-  color: #8a2421;
+  color: var(--bad-text);
 }
 .notice_info {
-  border-color: #c5d4e7;
-  background: #f0f4f9;
+  border-color: var(--info-line);
+  background: var(--info-bg);
   color: var(--ink-2);
 }
 
@@ -282,7 +282,7 @@ select.input {
   border-block-end: 0;
 }
 .table tbody tr:hover td {
-  background: #fafbfd;
+  background: var(--surface-2);
 }
 .table .num {
   text-align: end;
@@ -346,7 +346,7 @@ select.input {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgb(19 41 75 / 0.35);
+  background: var(--scrim);
   z-index: 50;
 }
 .dialog {
@@ -407,7 +407,7 @@ select.input {
 .segmented [aria-pressed='true'],
 .segmented [aria-current='page'] {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .spin {

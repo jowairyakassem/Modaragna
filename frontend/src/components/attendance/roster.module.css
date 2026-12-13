@@ -86,7 +86,7 @@
 .qr:fullscreen {
   width: 100%;
   align-content: center;
-  background: #fff;
+  background: var(--paper);
 }
 .qr:fullscreen .qrImage {
   width: min(70vh, 80vw);
@@ -101,6 +101,11 @@
 .qrImage {
   width: 260px;
   aspect-ratio: 1;
+  /* A QR code must stay dark on white to scan, in either theme. */
+  background: #fff;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  animation: fade-in 300ms var(--ease);
 }
 .qrImage :global(svg) {
   width: 100%;
@@ -113,17 +118,34 @@
   font-weight: 600;
   color: var(--ink);
 }
-.timer {
-  width: 100%;
-  height: 4px;
-  background: var(--mist);
-  border-radius: 2px;
-  overflow: hidden;
+.codeRow {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
-.timer div {
-  height: 100%;
-  background: var(--ink);
-  transition: width 250ms linear;
+.ring {
+  flex: none;
+}
+.ringTrack {
+  fill: none;
+  stroke: var(--mist);
+  stroke-width: 4;
+}
+.ringFill {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 100ms linear, stroke 300ms;
+}
+.ring[data-low='true'] .ringFill {
+  stroke: var(--warn-fill);
+}
+.ringText {
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--text);
+  font-variant-numeric: tabular-nums;
 }
 .qrMeta {
   font-size: var(--step--1);

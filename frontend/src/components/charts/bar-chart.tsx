@@ -3,6 +3,7 @@
 import { useId, useRef, useState } from 'react';
 import { useI18n } from '@/i18n/client';
 import { ui } from '@/components/ui';
+import { useSeenOnce } from '@/lib/motion';
 import s from './chart.module.css';
 
 /** Single-series vertical bars with a hover tooltip and a table view. */
@@ -26,6 +27,7 @@ export function BarChart({
   const [table, setTable] = useState(false);
   const ref = useRef<SVGSVGElement>(null);
   const titleId = useId();
+  const { ref: seenRef, seen } = useSeenOnce<HTMLDivElement>();
   if (!data.length) return <div className={s.empty}>{m.common.notAvailable}</div>;
   const W = 720;
   const H = height;
@@ -39,7 +41,7 @@ export function BarChart({
   const every = Math.ceil(data.length / 8);
 
   return (
-    <div className={s.wrap}>
+    <div className={s.wrap} ref={seenRef} data-seen={seen}>
       {table ? (
         <div className={`${s.table} ${ui.tableWrap}`} tabIndex={0}>
           <table className={ui.table}>
@@ -86,6 +88,8 @@ export function BarChart({
                   <path
                     d={`M${left},${y(0)} V${top + r} Q${left},${top} ${left + r},${top} H${left + barW - r} Q${left + barW},${top} ${left + barW},${top + r} V${y(0)} Z`}
                     fill={color}
+                    className={s.bar}
+                    style={{ transition: `transform 600ms var(--ease) ${Math.min(i * 14, 400)}ms, opacity 150ms` }}
                     opacity={hover === null || hover === i ? 1 : 0.55}
                   />
                 ) : null}

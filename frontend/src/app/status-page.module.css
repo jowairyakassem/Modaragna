@@ -41,7 +41,7 @@
 }
 .action {
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   border: 1px solid var(--ink);
 }
 .secondary {

@@ -3,19 +3,23 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Bell, BookOpen, Building2, CalendarDays, Camera, Check, FileText, Languages, LogOut, Map, Menu, MessageSquareText,
-  Mic, QrCode, Settings, ShieldCheck, SlidersHorizontal, Sun, Users, X, Zap,
+  Mic, Moon, QrCode, Search, Settings, ShieldCheck, SlidersHorizontal, Sun, Users, X, Zap,
 } from 'lucide-react';
 import type { Role } from '@modaragna/contracts';
 import { useI18n } from '@/i18n/client';
-import { api } from '@/lib/api-client';
 import { fill } from '@/lib/format';
 import { Button } from '@/components/ui';
 import { navFor } from './nav-items';
 import { IdleGuard } from './idle-guard';
 import { useLocaleSwitch } from './use-locale';
+import { CommandPalette } from './palette';
+import { LiveAlerts } from './alerts';
+import { useTheme } from '@/components/theme/theme';
+import { api } from '@/lib/api-client';
+import p from './palette.module.css';
 import s from './shell.module.css';
 
 const ICONS: Record<string, typeof Bell> = {
@@ -42,15 +46,12 @@ export function Shell({ user, unread: initialUnread, simulated, children }: { us
   useEffect(() => {
     setUnread(initialUnread);
   }, [initialUnread]);
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
-      api<{ unread: number }>('/notifications/unread-count')
-        .then((r) => setUnread(r.unread))
-        .catch(() => undefined);
-    }, 60_000);
-    return () => clearInterval(id);
-  }, []);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [isMac, setIsMac] = useState(false);
+  useEffect(() => setIsMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
+  const onUnread = useCallback((n: number) => setUnread(n), []);
+  const { resolved, setChoice } = useTheme();
+  const toggleTheme = () => setChoice(resolved === 'dark' ? 'light' : 'dark');
 
   const signOut = async () => {
     await api('/users/auth/logout', { method: 'POST' }).catch(() => undefined);
@@ -75,6 +76,11 @@ export function Shell({ user, unread: initialUnread, simulated, children }: { us
       <div className={s.scrim} data-open={open} onClick={() => setOpen(false)} aria-hidden />
       <nav className={s.nav} data-open={open} aria-label={m.nav.main} id="app-nav">
         {brand}
+        <button type="button" className={p.trigger} onClick={() => setSearchOpen(true)} aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
+          <Search size={16} aria-hidden />
+          {m.palette.open}
+          <kbd className={p.kbd} aria-hidden>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+        </button>
         {groups.map((g) => (
           <div className={s.group} key={g.label}>
             <div className={s.groupLabel}>{m.nav[g.label]}</div>
@@ -104,6 +110,9 @@ export function Shell({ user, unread: initialUnread, simulated, children }: { us
             <span>{m.roles[user.role]}</span>
           </div>
           <div className={s.footActions}>
+            <Button variant="ghost" size="small" onClick={toggleTheme} aria-label={resolved === 'dark' ? m.theme.toLight : m.theme.toDark} title={resolved === 'dark' ? m.theme.toLight : m.theme.toDark}>
+              {resolved === 'dark' ? <Sun size={16} aria-hidden /> : <Moon size={16} aria-hidden />}
+            </Button>
             <Button variant="ghost" size="small" onClick={switchLocale} aria-label={m.nav.languageLabel} lang={locale === 'ar' ? 'en' : 'ar'}>
               <Languages size={16} aria-hidden />
               {m.nav.language}
@@ -122,6 +131,9 @@ export function Shell({ user, unread: initialUnread, simulated, children }: { us
           </Button>
           {brand}
           <span style={{ marginInlineStart: 'auto' }} />
+          <Button variant="ghost" size="icon" onClick={() => setSearchOpen(true)} aria-label={m.palette.open}>
+            <Search size={18} aria-hidden />
+          </Button>
           <Link href="/notifications" className={s.link} aria-label={`${m.nav.notifications} ${unread}`}>
             <Bell size={18} aria-hidden />
             {unread > 0 ? <span className={s.count}>{unread}</span> : null}
@@ -133,6 +145,8 @@ export function Shell({ user, unread: initialUnread, simulated, children }: { us
         </main>
       </div>
       <IdleGuard onSignOut={signOut} />
+      <CommandPalette role={user.role} open={searchOpen} onOpenChange={setSearchOpen} />
+      <LiveAlerts onUnread={onUnread} />
     </div>
   );
 }

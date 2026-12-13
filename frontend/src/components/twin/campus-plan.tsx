@@ -3,6 +3,7 @@
 import { useI18n } from '@/i18n/client';
 import { pick } from '@/lib/pick';
 import type { AreaStatus, TwinBuilding } from '@/lib/types';
+import { AnimatedNumber } from '@/components/ui/animated-number';
 import { STATUS_FILL, STATUS_ICON } from './status';
 import s from './twin.module.css';
 
@@ -58,12 +59,12 @@ export function CampusPlan({ buildings, selected, onSelect }: { buildings: TwinB
             >
               {/* offset outline, like the second line of a drafted wall */}
               <rect x={b.planX + 5} y={b.planY + 5} width={b.planW} height={b.planH} className={s.shadowLine} />
-              <rect x={b.planX} y={b.planY} width={b.planW} height={b.planH} fill={STATUS_FILL[b.status]} className={s.footprint} />
+              <rect x={b.planX} y={b.planY} width={b.planW} height={b.planH} style={{ fill: STATUS_FILL[b.status] }} className={s.footprint} />
               <text x={b.planX + 12} y={b.planY + 28} className={dark ? s.codeLight : s.code}>
                 {b.code}
               </text>
               <text x={b.planX + 12} y={b.planY + 64} className={dark ? s.pctLight : s.pct}>
-                {b.percent === null ? '—' : `${b.percent}%`}
+                <AnimatedNumber value={b.percent} suffix="%" />
               </text>
               <g transform={`translate(${b.planX + b.planW - 34}, ${b.planY + 10})`} className={dark ? s.iconLight : s.icon}>
                 <Icon size={22} aria-hidden />
@@ -71,9 +72,9 @@ export function CampusPlan({ buildings, selected, onSelect }: { buildings: TwinB
               {fc !== null ? (
                 <g>
                   <rect x={b.planX} y={b.planY + b.planH + 10} width={b.planW} height={4} className={s.fcTrack} />
-                  <rect x={b.planX} y={b.planY + b.planH + 10} width={b.planW * fc} height={4} className={s.fcFill} data-low={b.prediction?.lowConfidence} />
+                  <rect x={b.planX} y={b.planY + b.planH + 10} width={b.planW} height={4} className={s.fcFill} data-low={b.prediction?.lowConfidence} style={{ transform: `scaleX(${fc})` }} />
                   <text x={b.planX} y={b.planY + b.planH + 34} className={s.fcLabel}>
-                    {m.twin.forecast} {b.prediction!.percent}%{b.prediction!.lowConfidence ? ` · ${m.status.lowConfidence}` : ''}
+                    {m.twin.forecast} <AnimatedNumber value={b.prediction!.percent} suffix="%" />{b.prediction!.lowConfidence ? ` · ${m.status.lowConfidence}` : ''}
                   </text>
                 </g>
               ) : null}

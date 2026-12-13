@@ -7,6 +7,7 @@ import { fill } from '@/lib/format';
 import { pick } from '@/lib/pick';
 import type { TwinArea, TwinBuilding } from '@/lib/types';
 import { ButtonLink, Panel, ui } from '@/components/ui';
+import { AnimatedNumber } from '@/components/ui/animated-number';
 import { CampusPlan } from './campus-plan';
 import { StatusTag } from './status';
 import s from './twin.module.css';
@@ -51,7 +52,7 @@ export function TwinView({ buildings, areas, initial, generatedAt }: { buildings
                         <div style={{ width: `${ratio * 100}%` }} />
                       </div>
                       <div className={ui.cellSub}>
-                        {m.twin.now}: {a.count ?? '—'} / {a.capacity}
+                        {m.twin.now}: <AnimatedNumber value={a.count} /> / {a.capacity}
                       </div>
                       <div className={s.areaCount}>
                         {a.prediction ? `${m.twin.forecast}: ${a.prediction.predicted}${a.prediction.lowConfidence ? ` (${m.status.lowConfidence})` : ''}` : ''}

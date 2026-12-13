@@ -45,17 +45,17 @@
 }
 .option:has(input:checked) {
   border-color: var(--steel);
-  background: #f5f8fc;
+  background: var(--surface-3);
 }
 .option[data-state='right'] {
-  border-color: #9fcdb7;
+  border-color: var(--quiz-ok-line);
   background: var(--ok-bg);
-  color: #1f5a41;
+  color: var(--ok-text);
 }
 .option[data-state='wrong'] {
-  border-color: #e7b2b0;
+  border-color: var(--quiz-bad-line);
   background: var(--bad-bg);
-  color: #8a2421;
+  color: var(--bad-text);
 }
 .feedback {
   margin-block-start: 0.375rem;

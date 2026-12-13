@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api-client';
 import { Button, Field, Input, Notice, ui } from '@/components/ui';
 import { useSubmit } from '@/components/ui/use-submit';
+import { useTheme } from '@/components/theme/theme';
 import n from './account.module.css';
 
 export function LanguageForm() {
@@ -127,5 +128,19 @@ export function AlertsForm({ initial }: { initial: Pref[] }) {
         <Button type="submit" variant="primary" busy={busy}>{m.settings.saveAlerts}</Button>
       </div>
     </form>
+  );
+}
+
+export function ThemeForm() {
+  const { m } = useI18n();
+  const { choice, setChoice } = useTheme();
+  return (
+    <div className={ui.segmented} role="group" aria-label={m.theme.title} style={{ justifySelf: 'start' }}>
+      {(['light', 'dark', 'system'] as const).map((c) => (
+        <button key={c} type="button" aria-pressed={choice === c} onClick={() => setChoice(c)}>
+          {m.theme[c]}
+        </button>
+      ))}
+    </div>
   );
 }

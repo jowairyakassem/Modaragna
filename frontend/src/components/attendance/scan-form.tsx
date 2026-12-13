@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
 import { useI18n } from '@/i18n/client';
 import { api } from '@/lib/api-client';
 import { fill } from '@/lib/format';
 import { Button, ButtonLink, Field, Input, Notice, Select, ui } from '@/components/ui';
 import { useErrorText } from '@/components/ui/use-error';
+import { CheckTick } from './check-tick';
+import tickStyles from './check-tick.module.css';
 
 type Option = { id: string; label: string; course: string; present: boolean };
 type Result = { accepted: true; course: { code: string } } | { accepted: false; reason: string };
@@ -50,12 +51,10 @@ export function ScanForm({ options, initialOccurrence, initialCode }: { options:
   if (result?.tone === 'ok')
     return (
       <div style={{ maxWidth: 520, display: 'grid', gap: '1rem' }}>
-        <Notice tone="ok" live>
-          <strong style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <CheckCircle2 size={18} aria-hidden />
-            {result.text}
-          </strong>
-        </Notice>
+        <div className={tickStyles.done} role="status">
+          <CheckTick />
+          <strong>{result.text}</strong>
+        </div>
         <ButtonLink href="/today">{m.today.title}</ButtonLink>
       </div>
     );

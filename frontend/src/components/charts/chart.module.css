@@ -30,7 +30,7 @@
   position: absolute;
   pointer-events: none;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.625rem;
   font-size: 0.75rem;
@@ -104,4 +104,30 @@
   font-size: var(--step--1);
   border: 1px dashed var(--line);
   border-radius: var(--radius);
+}
+
+/* Draw-in: lines wipe in from the start of the time axis and bars grow from the baseline, once, when first seen. */
+.draw {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 900ms var(--ease);
+}
+.wrap[data-seen='true'] .draw {
+  clip-path: inset(0 0 0 0);
+}
+.bar {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scaleY(0);
+  transition: transform 600ms var(--ease), opacity 150ms;
+}
+.wrap[data-seen='true'] .bar {
+  transform: scaleY(1);
+}
+@media print {
+  .draw {
+    clip-path: none;
+  }
+  .bar {
+    transform: none;
+  }
 }

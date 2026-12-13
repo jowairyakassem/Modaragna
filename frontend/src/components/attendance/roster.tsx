@@ -30,6 +30,23 @@ export type RosterData = {
 };
 type Qr = { svg: string; short: string; expiresAt: string; url: string };
 
+const QR_LIFETIME_MS = 30_000;
+
+/** A ring that empties as the current QR code runs out, with the seconds left in the middle. */
+function CountdownRing({ fraction, seconds }: { fraction: number; seconds: number }) {
+  const r = 20;
+  const c = 2 * Math.PI * r;
+  return (
+    <svg className={s.ring} viewBox="0 0 48 48" width={48} height={48} aria-hidden data-low={seconds <= 5}>
+      <circle cx={24} cy={24} r={r} className={s.ringTrack} />
+      <circle cx={24} cy={24} r={r} className={s.ringFill} strokeDasharray={c} strokeDashoffset={c * (1 - fraction)} transform="rotate(-90 24 24)" />
+      <text x={24} y={24} dy="0.35em" textAnchor="middle" className={s.ringText}>
+        {seconds}
+      </text>
+    </svg>
+  );
+}
+
 export function Roster({ initial }: { initial: RosterData }) {
   const { m, f, locale } = useI18n();
   const errorText = useErrorText();
@@ -39,6 +56,7 @@ export function Roster({ initial }: { initial: RosterData }) {
   const [qr, setQr] = useState<Qr | null>(null);
   const [showQr, setShowQr] = useState(initial.occurrence.method === 'qr_code' && !initial.occurrence.closedAt);
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [msLeft, setMsLeft] = useState(0);
   const [confirmClose, setConfirmClose] = useState(false);
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
@@ -80,7 +98,13 @@ export function Roster({ initial }: { initial: RosterData }) {
 
   useEffect(() => {
     if (!qr) return;
-    const t = setInterval(() => setSecondsLeft(Math.max(0, Math.ceil((new Date(qr.expiresAt).getTime() - Date.now()) / 1000))), 250);
+    const tick = () => {
+      const ms = Math.max(0, new Date(qr.expiresAt).getTime() - Date.now());
+      setMsLeft(ms);
+      setSecondsLeft(Math.ceil(ms / 1000));
+    };
+    tick();
+    const t = setInterval(tick, 100);
     return () => clearInterval(t);
   }, [qr]);
 
@@ -203,12 +227,12 @@ export function Roster({ initial }: { initial: RosterData }) {
           <p className={s.qrLead}>{m.teaching.qrLead}</p>
           {qr ? (
             <>
-              <div className={s.qrImage} role="img" aria-label="QR" dangerouslySetInnerHTML={{ __html: qr.svg }} />
-              <div className={s.code} aria-live="polite" dir="ltr">
-                {qr.short}
-              </div>
-              <div className={s.timer} aria-hidden>
-                <div style={{ width: `${(secondsLeft / 30) * 100}%` }} />
+              <div key={qr.short} className={s.qrImage} role="img" aria-label="QR" dangerouslySetInnerHTML={{ __html: qr.svg }} />
+              <div className={s.codeRow}>
+                <div className={s.code} aria-live="polite" dir="ltr">
+                  {qr.short}
+                </div>
+                <CountdownRing fraction={Math.min(1, msLeft / QR_LIFETIME_MS)} seconds={secondsLeft} />
               </div>
               <p className={s.qrMeta}>{fill(m.teaching.nextCode, { seconds: secondsLeft })}</p>
             </>

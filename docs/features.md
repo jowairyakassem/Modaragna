@@ -32,6 +32,10 @@ check), all passing.
 |---|---|---|
 | Arabic and English | Every screen, email and notification in both; right-to-left layout in Arabic; the choice is saved per person | Automated: key and placeholder parity test; e2e language switch |
 | Accessibility | WCAG 2.1 AA colour contrast, keyboard-reachable tables, labelled forms, focus states | Automated: axe scans of every role's screens in both languages |
+| Dark mode | Light, dark or follow the device, from the menu or Settings; remembered per browser in a cookie so pages render in the right theme with no flash | Automated: axe scans of every role's screens in dark mode; e2e theme switch |
+| Motion | Screens fade in; grey placeholders while data loads; campus map numbers and colours glide on updates; charts draw in once; a drawn tick on check-in; a countdown ring on the QR code. All of it turns off when the device asks for reduced motion | Checked by hand in the browser; reduced-motion rule in `globals.css` |
+| Search (Ctrl+K / ⌘K) | Jump to any page in the role's menu, and to rooms and courses the role has a page for; IT administrators can also find people by name, email or student number | Automated: e2e search finds a page and a person |
+| Pop-up alerts | New alerts pop up in the corner within about 15 seconds, while the tab is open (this is polling, not push); the unread count follows | Automated: e2e a timetable change pops up for the student without a reload |
 | Responsive | 360 px phones to wide screens; the navigation folds into a menu | Automated: phone-size e2e test (no sideways scrolling) |
 | Roles | Five roles; each sees only its own menu and pages; every service checks the role again | Automated: contracts role tests, integration tests, e2e |
 | Security | Argon2id passwords, Ed25519-signed short-lived tokens in httpOnly cookies, rotating refresh tokens, per-service database roles, rate-limited sign-in, CSV formula neutralisation, file type checks, internal routes blocked at the gateway, security headers | Integration tests and a manual review; `pnpm audit --prod` clean at the time of writing |

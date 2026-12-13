@@ -23,7 +23,7 @@
   background: var(--steel);
 }
 .unread {
-  background: #f8fafd;
+  background: var(--surface-4);
 }
 .content {
   display: grid;

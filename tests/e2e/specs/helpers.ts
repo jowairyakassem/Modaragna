@@ -16,6 +16,8 @@ export async function signIn(page: Page, email: string, locale: 'en' | 'ar' = 'e
   await page.getByLabel(locale === 'ar' ? 'كلمة المرور' : 'Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: locale === 'ar' ? 'تسجيل الدخول' : 'Sign in' }).click();
   await expect(page).not.toHaveURL(/\/login/);
+  // The sign-in lands on / and then moves to the role's home page; wait for that so the next navigation does not race it.
+  await page.waitForURL((u) => u.pathname !== '/' && !u.pathname.startsWith('/login'));
   if (locale === 'ar') {
     // Signing in applies the account's saved language; switch this browser only, without changing the account.
     await page.context().addCookies([{ name: 'mod_locale', value: 'ar', url: process.env.BASE_URL ?? 'http://localhost:3000' }]);

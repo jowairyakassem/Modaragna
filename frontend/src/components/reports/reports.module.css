@@ -19,7 +19,7 @@
 }
 .type:has(input:checked) {
   border-color: var(--steel);
-  background: #f5f8fc;
+  background: var(--surface-3);
 }
 .type input {
   margin-block-start: 4px;

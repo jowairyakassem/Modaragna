@@ -6,6 +6,7 @@ import { campus } from './ns/campus';
 import { core } from './ns/core';
 import { instructor } from './ns/instructor';
 import { student } from './ns/student';
+import { ux } from './ns/ux';
 
 export const en = {
   ...account.en,
@@ -15,5 +16,6 @@ export const en = {
   ...core.en,
   ...instructor.en,
   ...student.en,
+  ...ux.en,
 };
 export type Messages = typeof en;

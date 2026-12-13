@@ -3,6 +3,7 @@
 import { useId, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/i18n/client';
 import { ui } from '@/components/ui';
+import { useSeenOnce } from '@/lib/motion';
 import s from './chart.module.css';
 
 export type Series = { key: string; label: string; color: string; dashed?: boolean; points: { t: number; v: number | null }[] };
@@ -43,6 +44,7 @@ export function LineChart({
   const [hover, setHover] = useState<number | null>(null);
   const [table, setTable] = useState(false);
   const titleId = useId();
+  const { ref: seenRef, seen } = useSeenOnce<HTMLDivElement>();
   const W = 720;
   const H = height;
   const pad = { l: 44, r: 12, t: 10, b: 26 };
@@ -87,7 +89,7 @@ export function LineChart({
   const valueAt = (se: Series, t: number) => se.points.find((p) => p.t === t)?.v ?? null;
 
   return (
-    <div className={s.wrap}>
+    <div className={s.wrap} ref={seenRef} data-seen={seen}>
       {series.length >= 2 ? (
         <div className={s.legend}>
           {series.map((se) => (
@@ -164,9 +166,11 @@ export function LineChart({
               </text>
             </g>
           ))}
+          <g className={s.draw}>
           {series.map((se) => (
             <path key={se.key} d={path(se.points)} fill="none" stroke={se.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={se.dashed ? '5 4' : undefined} />
           ))}
+          </g>
           {ht !== null ? (
             <g>
               <line className={s.cross} x1={x(ht)} x2={x(ht)} y1={pad.t} y2={H - pad.b} />
