@@ -32,7 +32,9 @@ function root() {
 const load = (rel: string) => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ pathToFileURL(path.join(root(), rel)).href);
 
 function prepareEnv() {
-  process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? process.env.POSTGRES_URL_NON_POOLING;
+  // Services set search_path per connection, which Neon's transaction pooler drops: use a direct connection.
+  const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.POSTGRES_URL_NON_POOLING ?? process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
+  process.env.DATABASE_URL = url?.replace('-pooler.', '.');
   delete process.env.DATABASE_URL_TEMPLATE;
   process.env.DB_POOL_MAX ??= '4'; // 2 deadlocks: some requests hold one connection while a nested call needs another
   process.env.RECORDINGS_DIR ??= '/tmp/recordings';
