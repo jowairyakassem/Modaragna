@@ -20,8 +20,6 @@ const FOLDERS: Record<ServiceName, string> = {
   search: 'search-service', notification: 'notification-service', report: 'report-service',
   timetable: 'timetable-service', attendance: 'attendance-service', externals: 'externals-sim',
 };
-// Never called: lets Next's file tracing see the packages the bundled services load at run time.
-export const tracedRuntimeDeps = [() => import('pdfkit'), () => import('nodemailer'), () => import('@node-rs/argon2'), () => import('postgres')];
 
 const byPort = new Map<number, ServiceName>(Object.entries(SERVICES).map(([n, s]) => [s.port, n as ServiceName]));
 export const demoMode = process.env.DEMO_IN_PROCESS === 'true';
@@ -75,6 +73,13 @@ async function prepareDatabase() {
 
 async function start(): Promise<Record<ServiceName, App>> {
   prepareEnv();
+  // Packages the bundles take from the web app (see scripts/build-demo-backend.mjs).
+  (globalThis as Record<string, unknown>).__modaragnaHostDeps = {
+    '@node-rs/argon2': await import('@node-rs/argon2'),
+    pdfkit: await import('pdfkit'),
+    nodemailer: await import('nodemailer'),
+    postgres: await import('postgres'),
+  };
   await prepareDatabase();
   const apps = {} as Record<ServiceName, App>;
   const { config } = await load('services/user-service/src/config.mjs');

@@ -13,6 +13,17 @@ const repo = path.resolve(web, '..');
 const out = path.join(web, 'demo');
 await rm(out, { recursive: true, force: true });
 
+const HOST = ['@node-rs/argon2', 'pdfkit', 'nodemailer', 'postgres'];
+const hostDeps = {
+  name: 'host-deps',
+  setup(b) {
+    b.onResolve({ filter: new RegExp(`^(${HOST.map((h) => h.replace(/[/@-]/g, '\\$&')).join('|')})$`) }, (a) => ({ path: a.path, namespace: 'host' }));
+    b.onLoad({ filter: /.*/, namespace: 'host' }, (a) => ({
+      contents: `const m = globalThis.__modaragnaHostDeps[${JSON.stringify(a.path)}]; module.exports = (m && m.default) || m;`,
+      loader: 'js',
+    }));
+  },
+};
 const entries = [];
 for (const dir of await readdir(path.join(repo, 'services'))) {
   const src = path.join(repo, 'services', dir, 'src');
@@ -33,7 +44,9 @@ await Promise.all(
       target: 'node22',
       format: 'esm',
       // Native or data-file packages stay outside the bundle; the web app depends on them directly.
-      external: ['@node-rs/argon2', 'pdfkit', 'nodemailer', 'postgres'],
+      // The web app loads these and hands them over (lib/demo-backend.ts), because bare imports
+      // from demo/ cannot resolve inside Vercel's traced output.
+      plugins: [hostDeps],
       banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
       logLevel: 'warning',
     }),
