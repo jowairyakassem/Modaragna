@@ -50,6 +50,7 @@ function prepareEnv() {
   process.env.DATABASE_URL_TEMPLATE = u.toString().replace('%7Bschema%7D', '{schema}');
   delete process.env.DATABASE_URL;
   process.env.DB_PREPARE = 'false'; // transaction pooling: no named prepared statements
+  process.env.DB_ROLE_SEARCH_PATH = 'true'; // the pooler refuses search_path at start-up; the role sets it
   process.env.DB_POOL_MAX ??= '4'; // 2 deadlocks: some requests hold one connection while a nested call needs another
   process.env.RECORDINGS_DIR ??= '/tmp/recordings';
   process.env.SIMULATE_EXTERNALS ??= 'true';

@@ -14,7 +14,11 @@ export function createDb(url: string, schema: string, max = Number(process.env.D
     idle_timeout: 30,
     prepare: process.env.DB_PREPARE !== 'false',
     // search_path is also sent as a startup option: some hosted proxies (Neon) drop the plain parameter.
-    connection: { search_path: `${schema}, public`, options: `-c search_path=${schema},public`, application_name: `modaragna-${schema}` },
+    // DB_ROLE_SEARCH_PATH=true: the role already sets search_path (needed behind poolers that refuse it at start-up).
+    connection:
+      process.env.DB_ROLE_SEARCH_PATH === 'true'
+        ? { application_name: `modaragna-${schema}` }
+        : { search_path: `${schema}, public`, options: `-c search_path=${schema},public`, application_name: `modaragna-${schema}` },
     transform: postgres.camel,
     onnotice: () => {},
   }) as Sql;
