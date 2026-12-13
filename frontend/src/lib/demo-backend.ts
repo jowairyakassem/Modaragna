@@ -31,11 +31,25 @@ function root() {
 }
 const load = (rel: string) => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ pathToFileURL(path.join(root(), rel)).href);
 
+const SCHEMAS = ['users', 'campus', 'occupancy', 'twin', 'prediction', 'energy', 'lecture', 'minutes', 'search', 'notification', 'report', 'timetable', 'attendance', 'externals'];
+/** Bump to rebuild the demo database from scratch on the next cold start. */
+const LAYOUT_VERSION = 2;
+let adminUrl = '';
+
 function prepareEnv() {
-  // Services set search_path per connection, which Neon's transaction pooler drops: use a direct connection.
-  const url = process.env.DATABASE_URL_UNPOOLED ?? process.env.POSTGRES_URL_NON_POOLING ?? process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
-  process.env.DATABASE_URL = url?.replace('-pooler.', '.');
-  delete process.env.DATABASE_URL_TEMPLATE;
+  // The integration's owner connection, direct (not pooled): used only to set up roles and schemas.
+  const raw = process.env.DATABASE_URL_UNPOOLED ?? process.env.POSTGRES_URL_NON_POOLING ?? process.env.DATABASE_URL ?? process.env.POSTGRES_URL ?? '';
+  adminUrl = raw.replace('-pooler.', '.');
+  // Services connect through Neon's pooler, one role per service as in production. Each role's
+  // search_path is a role setting, so it survives transaction pooling, and the pooler keeps the
+  // number of real connections small however many function instances run.
+  const u = new URL(adminUrl);
+  if (u.hostname.endsWith('.neon.tech') && !u.hostname.includes('-pooler.')) u.hostname = u.hostname.replace('.', '-pooler.');
+  u.username = '{schema}_svc';
+  u.password = servicePassword();
+  process.env.DATABASE_URL_TEMPLATE = u.toString().replace('%7Bschema%7D', '{schema}');
+  delete process.env.DATABASE_URL;
+  process.env.DB_PREPARE = 'false'; // transaction pooling: no named prepared statements
   process.env.DB_POOL_MAX ??= '4'; // 2 deadlocks: some requests hold one connection while a nested call needs another
   process.env.RECORDINGS_DIR ??= '/tmp/recordings';
   process.env.SIMULATE_EXTERNALS ??= 'true';
@@ -46,28 +60,39 @@ function prepareEnv() {
   }
 }
 
+function servicePassword() {
+  return createHash('sha256').update(`${process.env.JWT_KEY_SEED ?? process.env.INTERNAL_SERVICE_SECRET}:db`).digest('hex');
+}
+
+/** What infra/postgres/01-service-roles.sh does in Docker, then the demo data on first use. */
 async function prepareDatabase() {
   const { default: postgres } = await import('postgres');
-  const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+  const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
   try {
+    await sql`select pg_advisory_lock(424242)`; // one instance sets up; the others wait
     await sql.unsafe('create extension if not exists citext; create extension if not exists pg_trgm; create extension if not exists btree_gist;');
-    const [t] = await sql`select to_regclass('users.users') as t`;
-    const empty = !t?.t || (await sql`select count(*)::int as n from users.users`)[0]!.n === 0;
-    if (empty) {
-      // Only one instance seeds; others wait for it.
-      await sql`select pg_advisory_lock(424242)`;
-      const [again] = await sql`select to_regclass('users.users') as t`;
-      const stillEmpty = !again?.t || (await sql`select count(*)::int as n from users.users`)[0]!.n === 0;
-      if (stillEmpty) {
-        process.env.DATABASE_URL_TEMPLATE = process.env.DATABASE_URL;
-        try {
-          await load('tools/seed/src/index.mjs');
-        } finally {
-          delete process.env.DATABASE_URL_TEMPLATE;
-        }
-      }
-      await sql`select pg_advisory_unlock(424242)`;
+    await sql`create table if not exists public.demo_meta (version int not null)`;
+    const [meta] = await sql`select version from public.demo_meta`;
+    const fresh = (meta?.version ?? 0) < LAYOUT_VERSION;
+    const pw = servicePassword();
+    for (const s of SCHEMAS) {
+      const role = `${s}_svc`;
+      const [exists] = await sql`select 1 from pg_roles where rolname = ${role}`;
+      await sql.unsafe(exists ? `alter role ${role} login password '${pw}'` : `create role ${role} login password '${pw}'`);
+      await sql.unsafe(`grant ${role} to current_user`);
+      await sql.unsafe(`alter role ${role} set search_path = ${s}, public`);
+      if (fresh) await sql.unsafe(`drop schema if exists ${s} cascade`);
+      await sql.unsafe(`create schema if not exists ${s} authorization ${role}`);
+      await sql.unsafe(`grant usage on schema public to ${role}`);
     }
+    if (fresh) {
+      await sql`delete from public.demo_meta`;
+      await sql`insert into public.demo_meta values (${LAYOUT_VERSION})`;
+    }
+    const [users] = await sql`select to_regclass('users.users') as t`;
+    const empty = !users?.t || (await sql`select count(*)::int as n from users.users`)[0]!.n === 0;
+    if (empty) await load('tools/seed/src/index.mjs');
+    await sql`select pg_advisory_unlock(424242)`;
   } finally {
     await sql.end({ timeout: 5 });
   }
