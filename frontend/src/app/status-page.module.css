@@ -1,0 +1,51 @@
+.page {
+  min-block-size: 70vh;
+  display: grid;
+  place-content: center;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 2rem;
+  max-inline-size: 36rem;
+  margin-inline: auto;
+}
+.page h1 {
+  margin: 0;
+  font-size: var(--step-2, 1.75rem);
+}
+.page p {
+  margin: 0;
+  color: var(--text-2);
+}
+.code {
+  font-size: var(--step--1);
+  letter-spacing: 0.08em;
+  color: var(--steel) !important;
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.action,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  margin-block-start: 0.5rem;
+}
+.action {
+  background: var(--ink);
+  color: var(--on-ink);
+  border: 1px solid var(--ink);
+}
+.secondary {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+}

@@ -1,0 +1,158 @@
+.planWrap {
+  display: grid;
+  gap: 0.75rem;
+}
+.plan {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--surface-6);
+  border-radius: var(--radius-sm);
+}
+.gridMinor {
+  stroke: var(--plan-grid);
+  stroke-width: 1;
+}
+.gridMajor {
+  stroke: var(--plan-grid-2);
+  stroke-width: 1;
+}
+.building {
+  cursor: pointer;
+  outline: none;
+}
+.shadowLine {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+.footprint {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  /* Occupancy changes glide from one colour to the next instead of jumping. */
+  transition: stroke-width 120ms, fill 700ms var(--ease);
+}
+.building:hover .footprint {
+  stroke-width: 2.5;
+}
+.building[data-selected='true'] .footprint {
+  stroke-width: 3.5;
+}
+.building:focus-visible .footprint {
+  stroke: var(--steel);
+  stroke-width: 4;
+}
+.code,
+.codeLight,
+.pct,
+.pctLight {
+  transition: fill 700ms var(--ease);
+}
+.code,
+.codeLight {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  fill: var(--ink);
+}
+.codeLight,
+.pctLight {
+  fill: var(--on-ink);
+}
+.pct,
+.pctLight {
+  font-size: 30px;
+  font-weight: 500;
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.icon {
+  color: var(--ink);
+}
+.iconLight {
+  color: var(--on-ink);
+}
+.fcTrack {
+  fill: var(--line);
+}
+.fcFill {
+  fill: var(--ink);
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition: transform 700ms var(--ease), fill 300ms;
+}
+.fcFill[data-low='true'] {
+  fill: var(--text-3);
+}
+.fcLabel {
+  font-size: 15px;
+  fill: var(--text-2);
+}
+.north path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.north text,
+.scale text {
+  font-size: 15px;
+  fill: var(--text-2);
+}
+.scale line {
+  stroke: var(--ink);
+  stroke-width: 1.25;
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: var(--step--1);
+  color: var(--text-2);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.areaRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+}
+.areaCount {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--step--1);
+  color: var(--text-2);
+  text-align: end;
+}
+.areaMeter {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--mist);
+  overflow: hidden;
+}
+.areaMeter div {
+  height: 100%;
+  background: var(--ink);
+  transition: width 700ms var(--ease);
+}
+
+.areaRow > span {
+  justify-self: end;
+}

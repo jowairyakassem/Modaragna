@@ -1,0 +1,178 @@
+@startuml 10_AttendanceService_SOLID
+title Level 3: Code - Class Diagram (Attendance Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface IAttendance <<provided>>
+  interface IRecord <<provided>> {
+    +recordAttendance(sessionId, studentId, method : VerificationMethod) : AttendanceRecord
+    +getSessionAttendance(sessionId) : List<AttendanceRecord>
+    +getStudentAttendance(studentId, courseCode) : List<AttendanceRecord>
+    +correctRecord(recordId, status : AttendanceStatus) : void
+  }
+  IAttendance -up-|> IRecord
+}
+
+package "Internal Interfaces (between components)" #F7F7F7 {
+  interface IRoster <<internal>> {
+    +getRoster(sessionId) : List<String>
+    +syncRoster(courseCode) : void
+  }
+  interface IVerify <<internal>> {
+    +verifyPresence(studentId, sessionId) : VerificationResult
+  }
+}
+
+package "Attendance Service" #EDF2FA {
+  class AttendanceServiceFacade <<service>> {
+    -record : IRecord
+    +AttendanceServiceFacade(record)
+  }
+  class AttendanceRecorderComponent <<component>> {
+    -verifier : IVerify
+    -roster : IRoster
+    -portal : IPortal
+    -users : IUserService
+    -writer : IAttendanceWriter
+    -reader : IAttendanceReader
+    +AttendanceRecorderComponent(...)
+  }
+  class PresenceVerifierComponent <<component>> {
+    -camera : ICameraFeed
+    -campus : ICampus
+    +PresenceVerifierComponent(...)
+  }
+  class RosterSyncComponent <<component>> {
+    -users : IUserService
+    +RosterSyncComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface IAttendanceWriter {
+    +save(r : AttendanceRecord) : AttendanceRecord
+    +update(r : AttendanceRecord) : void
+  }
+  interface IAttendanceReader {
+    +findBySession(sessionId) : List<AttendanceRecord>
+    +findByStudent(studentId, courseCode) : List<AttendanceRecord>
+  }
+  interface IAttendanceDB <<required>>
+  IAttendanceDB -up-|> IAttendanceWriter
+  IAttendanceDB -up-|> IAttendanceReader
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+  interface ICampus <<from Campus Service>> {
+    +getRoom(roomId) : RoomInfo
+  }
+  interface ICameraFeed <<required>> {
+    +captureFrame(cameraId) : byte[]
+  }
+  interface IPortal <<required>> {
+    +fetchEnrollments(courseCode) : List<String>
+    +submitAttendance(records : List<AttendanceRecord>) : void
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class AttendanceRecord {
+    -recordId : String
+    -sessionId : String
+    -studentId : String
+    -status : AttendanceStatus
+    -method : VerificationMethod
+    -timestamp : DateTime
+  }
+  enum AttendanceStatus {
+    PRESENT
+    ABSENT
+    LATE
+    EXCUSED
+  }
+  enum VerificationMethod {
+    CAMERA
+    MANUAL
+  }
+  class VerificationResult {
+    -verified : boolean
+    -confidence : double
+    -method : VerificationMethod
+  }
+  AttendanceRecord --> AttendanceStatus
+  AttendanceRecord --> VerificationMethod
+  class RoomInfo <<DTO>>
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class AttendanceDBAdapter
+  class InMemoryAttendanceDB <<test double>>
+  class CameraFeedClient
+  class UniversityPortalClient
+}
+
+package "External Systems" #FDEDEE {
+  class "Attendance DB" as DB_SYS <<database>>
+  class "Camera System" as CameraSystem_SYS <<external>>
+  class "University Portal" as UniversityPortal_SYS <<external>>
+}
+
+AttendanceServiceFacade .up.|> IAttendance
+AttendanceServiceFacade "1" -up-> "1" IRecord : delegates
+AttendanceRecorderComponent .up.|> IRecord
+PresenceVerifierComponent .up.|> IVerify
+RosterSyncComponent .up.|> IRoster
+AttendanceRecorderComponent "1" -up-> "1" IVerify : verifies via
+AttendanceRecorderComponent "1" -up-> "1" IRoster : syncs roster via
+AttendanceRecorderComponent "1" -down-> "1" IPortal : fetches rosters via
+AttendanceRecorderComponent "1" -down-> "1" IUserService : validates token via
+AttendanceRecorderComponent "1" -down-> "1" IAttendanceWriter : saves via
+AttendanceRecorderComponent "1" -down-> "1" IAttendanceReader : reads via
+PresenceVerifierComponent "1" -down-> "1" ICameraFeed : reads frames via
+PresenceVerifierComponent "1" -down-> "1" ICampus : looks up rooms via
+RosterSyncComponent "1" -down-> "1" IUserService : validates token via
+AttendanceDBAdapter .up.|> IAttendanceDB
+InMemoryAttendanceDB .up.|> IAttendanceDB
+AttendanceDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+CameraFeedClient .up.|> ICameraFeed
+CameraFeedClient "1" -down-> "1" CameraSystem_SYS : talks to
+UniversityPortalClient .up.|> IPortal
+UniversityPortalClient "1" -down-> "1" UniversityPortal_SYS : talks to
+IAttendanceDB "1" -down- "0..*" AttendanceRecord : stores
+IAttendanceDB -[hidden]down-> AttendanceRecord
+@enduml

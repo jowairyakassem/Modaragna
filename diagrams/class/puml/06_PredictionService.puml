@@ -1,0 +1,159 @@
+@startuml 06_PredictionService_SOLID
+title Level 3: Code - Class Diagram (Prediction Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface IPrediction <<provided>>
+  interface IPredictQuery <<provided>> {
+    +predict(roomId, horizon) : Prediction
+    +getForecast(buildingId, from, to) : List<Prediction>
+  }
+  IPrediction -up-|> IPredictQuery
+}
+
+package "Internal Interfaces (between components)" #F7F7F7 {
+  interface IPredictResult <<internal>> {
+    +latestPredictions() : List<Prediction>
+  }
+  interface IFeatures <<internal>> {
+    +buildFeatures(roomId, horizon) : FeatureVector
+  }
+}
+
+package "Prediction Service" #EDF2FA {
+  class PredictionServiceFacade <<service>> {
+    -predictQuery : IPredictQuery
+    +PredictionServiceFacade(predictQuery)
+  }
+  class PredictorComponent <<component>> {
+    -features : IFeatures
+    -model : IPredictionModel
+    -campus : ICampus
+    -users : IUserService
+    -writer : IPredictionWriter
+    -reader : IPredictionReader
+    +PredictorComponent(...)
+  }
+  class FeatureBuilderComponent <<component>> {
+    -occupancy : IOccupancy
+    +FeatureBuilderComponent(...)
+  }
+  class ThresholdCheckerComponent <<component>> {
+    -results : IPredictResult
+    -notifier : INotification
+    +ThresholdCheckerComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface IPredictionWriter {
+    +save(p : Prediction) : void
+  }
+  interface IPredictionReader {
+    +findLatest() : List<Prediction>
+    +findForecast(buildingId, from, to) : List<Prediction>
+  }
+  interface IPredictionDB <<required>>
+  IPredictionDB -up-|> IPredictionWriter
+  IPredictionDB -up-|> IPredictionReader
+  interface ICampus <<from Campus Service>> {
+    +getRoom(roomId) : RoomInfo
+  }
+  interface IOccupancy <<from Occupancy Service>> {
+    +getHistory(roomId, from, to) : List<OccupancyReading>
+  }
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+  interface INotification <<from Notification Service>> {
+    +send(n : NotificationMessage) : void
+  }
+  interface IPredictionModel <<strategy>> {
+    +predict(features : FeatureVector) : double
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class Prediction {
+    -roomId : String
+    -targetTime : DateTime
+    -predictedOccupancy : int
+    -confidence : double
+  }
+  class FeatureVector {
+    -roomId : String
+    -hourOfDay : int
+    -dayOfWeek : int
+    -recentOccupancy : List<int>
+  }
+  class NotificationMessage <<DTO>>
+  class OccupancyReading <<DTO>>
+  class RoomInfo <<DTO>>
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class PredictionDBAdapter
+  class InMemoryPredictionDB <<test double>>
+  class TimeSeriesModel
+}
+
+package "External Systems" #FDEDEE {
+  class "Prediction DB" as DB_SYS <<database>>
+}
+
+PredictionServiceFacade .up.|> IPrediction
+PredictionServiceFacade "1" -up-> "1" IPredictQuery : delegates
+PredictorComponent .up.|> IPredictQuery
+PredictorComponent .up.|> IPredictResult
+FeatureBuilderComponent .up.|> IFeatures
+PredictorComponent "1" -up-> "1" IFeatures : builds features via
+PredictorComponent "1" -down-> "1" IPredictionModel : predicts via
+PredictorComponent "1" -down-> "1" ICampus : looks up rooms via
+PredictorComponent "1" -down-> "1" IUserService : validates token via
+PredictorComponent "1" -down-> "1" IPredictionWriter : saves via
+PredictorComponent "1" -down-> "1" IPredictionReader : reads via
+FeatureBuilderComponent "1" -down-> "1" IOccupancy : reads occupancy via
+ThresholdCheckerComponent "1" -up-> "1" IPredictResult : reads results via
+ThresholdCheckerComponent "1" -down-> "1" INotification : notifies via
+PredictionDBAdapter .up.|> IPredictionDB
+InMemoryPredictionDB .up.|> IPredictionDB
+PredictionDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+TimeSeriesModel .up.|> IPredictionModel
+IPredictionDB "1" -down- "0..*" Prediction : stores
+IPredictionDB -[hidden]down-> Prediction
+@enduml

@@ -1,0 +1,166 @@
+@startuml 08_EnergyService_SOLID
+title Level 3: Code - Class Diagram (Energy Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface IEnergy <<provided>>
+  interface IRecommendations <<provided>> {
+    +getRecommendations(buildingId) : List<Recommendation>
+    +acknowledge(recommendationId) : void
+    +dismiss(recommendationId) : void
+  }
+  IEnergy -up-|> IRecommendations
+}
+
+package "Internal Interfaces (between components)" #F7F7F7 {
+  interface IRecommend <<internal>> {
+    +generate(buildingId) : List<Recommendation>
+  }
+}
+
+package "Energy Service" #EDF2FA {
+  class EnergyServiceFacade <<service>> {
+    -recommendations : IRecommendations
+    +EnergyServiceFacade(recommendations)
+  }
+  class RecommendationEngineComponent <<component>> {
+    -prediction : IPrediction
+    -campus : ICampus
+    -rules : IRecommendationRule
+    +RecommendationEngineComponent(...)
+  }
+  class RecommendationManagerComponent <<component>> {
+    -engine : IRecommend
+    -occupancy : IOccupancy
+    -notifier : INotification
+    -users : IUserService
+    -writer : IEnergyWriter
+    -reader : IEnergyReader
+    +RecommendationManagerComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface IEnergyWriter {
+    +save(r : Recommendation) : void
+  }
+  interface IEnergyReader {
+    +findByBuilding(buildingId) : List<Recommendation>
+    +findById(recommendationId) : Recommendation
+  }
+  interface IEnergyDB <<required>>
+  IEnergyDB -up-|> IEnergyWriter
+  IEnergyDB -up-|> IEnergyReader
+  interface IPrediction <<from Prediction Service>> {
+    +predict(roomId, horizon) : PredictionInfo
+  }
+  interface ICampus <<from Campus Service>> {
+    +listRooms(buildingId) : List<RoomInfo>
+  }
+  interface IOccupancy <<from Occupancy Service>> {
+    +getCurrentOccupancy(roomId) : OccupancyReading
+  }
+  interface INotification <<from Notification Service>> {
+    +send(n : NotificationMessage) : void
+  }
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+  interface IRecommendationRule <<strategy>> {
+    +evaluate(ctx : EnergyContext) : Recommendation
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class Recommendation {
+    -recommendationId : String
+    -roomId : String
+    -action : String
+    -estimatedSavingKwh : double
+    -status : RecommendationStatus
+    -createdAt : DateTime
+  }
+  enum RecommendationStatus {
+    NEW
+    ACKNOWLEDGED
+    DISMISSED
+  }
+  class EnergyContext {
+    -roomId : String
+    -currentOccupancy : int
+    -predictedOccupancy : int
+  }
+  Recommendation --> RecommendationStatus
+  class NotificationMessage <<DTO>>
+  class OccupancyReading <<DTO>>
+  class PredictionInfo <<DTO>>
+  class RoomInfo <<DTO>>
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class EnergyDBAdapter
+  class InMemoryEnergyDB <<test double>>
+  class EmptyRoomShutdownRule
+  class PreCoolingRule
+}
+
+package "External Systems" #FDEDEE {
+  class "Energy DB" as DB_SYS <<database>>
+}
+
+EnergyServiceFacade .up.|> IEnergy
+EnergyServiceFacade "1" -up-> "1" IRecommendations : delegates
+RecommendationEngineComponent .up.|> IRecommend
+RecommendationManagerComponent .up.|> IRecommendations
+RecommendationEngineComponent "1" -down-> "1" IPrediction : reads forecast via
+RecommendationEngineComponent "1" -down-> "1" ICampus : looks up rooms via
+RecommendationEngineComponent "1" -down-> "1" IRecommendationRule : applies
+RecommendationManagerComponent "1" -up-> "1" IRecommend : asks
+RecommendationManagerComponent "1" -down-> "1" IOccupancy : reads occupancy via
+RecommendationManagerComponent "1" -down-> "1" INotification : notifies via
+RecommendationManagerComponent "1" -down-> "1" IUserService : validates token via
+RecommendationManagerComponent "1" -down-> "1" IEnergyWriter : saves via
+RecommendationManagerComponent "1" -down-> "1" IEnergyReader : reads via
+EnergyDBAdapter .up.|> IEnergyDB
+InMemoryEnergyDB .up.|> IEnergyDB
+EnergyDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+EmptyRoomShutdownRule .up.|> IRecommendationRule
+PreCoolingRule .up.|> IRecommendationRule
+IEnergyDB "1" -down- "0..*" Recommendation : stores
+IEnergyDB -[hidden]down-> Recommendation
+@enduml

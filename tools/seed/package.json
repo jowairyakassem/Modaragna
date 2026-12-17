@@ -1,0 +1,17 @@
+{
+  "name": "@modaragna/seed",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Loads clearly labelled demo data: a campus, users, courses, timetable, history and lectures.",
+  "scripts": {
+    "seed": "tsx --env-file-if-exists=../../.env src/seed.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@modaragna/contracts": "workspace:*",
+    "@modaragna/service-kit": "workspace:*",
+    "@node-rs/argon2": "2.2.2",
+    "postgres": "3.4.11"
+  }
+}

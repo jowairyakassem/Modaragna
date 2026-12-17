@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "cd .. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd .. && pnpm --filter @modaragna/contracts --filter @modaragna/service-kit run build && pnpm --filter @modaragna/web run build:demo"
+}

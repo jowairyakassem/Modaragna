@@ -1,0 +1,48 @@
+.done {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+  background: var(--ok-bg);
+  border: 1px solid var(--ok-line);
+  border-radius: var(--radius);
+  color: var(--ok-text);
+  font-size: var(--step-1);
+}
+.tick {
+  overflow: visible;
+}
+.circle {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transform-origin: center;
+  transform: rotate(-90deg);
+  animation: draw 520ms var(--ease) forwards;
+}
+.check {
+  fill: none;
+  stroke: var(--ok);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 320ms var(--ease) 420ms forwards;
+}
+.tick {
+  animation: settle 300ms var(--ease) 700ms both;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes settle {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}

@@ -1,0 +1,141 @@
+@startuml 13_SearchService_SOLID
+title Level 3: Code - Class Diagram (Search Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface ISearch <<provided>>
+  interface IQuery <<provided>> {
+    +search(query, userId) : List<SearchResult>
+    +suggest(prefix) : List<String>
+  }
+  ISearch -up-|> IQuery
+}
+
+package "Internal Interfaces (between components)" #F7F7F7 {
+  interface IIndex <<internal>> {
+    +lookup(terms : String) : List<IndexEntry>
+    +indexMinutes(m : MinutesInfo) : void
+    +reindex() : void
+  }
+}
+
+package "Search Service" #EDF2FA {
+  class SearchServiceFacade <<service>> {
+    -query : IQuery
+    +SearchServiceFacade(query)
+  }
+  class QueryHandlerComponent <<component>> {
+    -index : IIndex
+    -ranking : IRankingStrategy
+    -users : IUserService
+    +QueryHandlerComponent(...)
+  }
+  class KnowledgeIndexComponent <<component>> {
+    -minutes : IMinutes
+    -writer : IIndexWriter
+    -reader : IIndexReader
+    +KnowledgeIndexComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface IIndexWriter {
+    +upsert(e : IndexEntry) : void
+    +delete(entryId) : void
+  }
+  interface IIndexReader {
+    +searchTerms(terms : String) : List<IndexEntry>
+  }
+  interface ISearchIndexDB <<required>>
+  ISearchIndexDB -up-|> IIndexWriter
+  ISearchIndexDB -up-|> IIndexReader
+  interface IMinutes <<from Minutes Service>> {
+    +getMinutes(lectureId) : MinutesInfo
+    +listMinutes(courseCode) : List<MinutesInfo>
+  }
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+  interface IRankingStrategy <<strategy>> {
+    +score(e : IndexEntry, terms : String) : double
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class SearchResult {
+    -minutesId : String
+    -lectureId : String
+    -snippet : String
+    -score : double
+  }
+  class IndexEntry {
+    -entryId : String
+    -minutesId : String
+    -terms : String
+    -text : String
+  }
+  class MinutesInfo <<DTO>>
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class SearchIndexDBAdapter
+  class InMemorySearchIndexDB <<test double>>
+  class TfIdfRanking
+}
+
+package "External Systems" #FDEDEE {
+  class "Search Index DB" as DB_SYS <<database>>
+}
+
+SearchServiceFacade .up.|> ISearch
+SearchServiceFacade "1" -up-> "1" IQuery : delegates
+QueryHandlerComponent .up.|> IQuery
+KnowledgeIndexComponent .up.|> IIndex
+QueryHandlerComponent "1" -up-> "1" IIndex : queries via
+QueryHandlerComponent "1" -down-> "1" IRankingStrategy : ranks via
+QueryHandlerComponent "1" -down-> "1" IUserService : validates token via
+KnowledgeIndexComponent "1" -down-> "1" IMinutes : indexes via
+KnowledgeIndexComponent "1" -down-> "1" IIndexWriter : saves via
+KnowledgeIndexComponent "1" -down-> "1" IIndexReader : reads via
+SearchIndexDBAdapter .up.|> ISearchIndexDB
+InMemorySearchIndexDB .up.|> ISearchIndexDB
+SearchIndexDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+TfIdfRanking .up.|> IRankingStrategy
+ISearchIndexDB "1" -down- "0..*" IndexEntry : stores
+ISearchIndexDB -[hidden]down-> SearchResult
+@enduml

@@ -1,0 +1,167 @@
+@startuml 09_TimetableService_SOLID
+title Level 3: Code - Class Diagram (Timetable Service)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+skinparam ArrowColor #1F2A44
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2A44
+  BackgroundColor<<component>> #DDF1E8
+  BorderColor<<component>> #2E8B6A
+  BackgroundColor<<service>> #DDF1E8
+  BorderColor<<service>> #2E8B6A
+}
+skinparam interface {
+  BackgroundColor #EDF2FA
+  BorderColor #1565C0
+}
+skinparam note {
+  BackgroundColor #FFFBE6
+  BorderColor #9E9D24
+}
+
+legend right
+  |= Notation |= Meaning |
+  |<#DDF1E8>      | Class of a component |
+  |<#FFFFFF>      | Interface / domain class |
+  | dashed + hollow triangle | Implements (provided interface) |
+  | solid + open arrow + verb | Uses (required interface) |
+  | solid + hollow triangle | Generalization (inherits) |
+  | 1 at each end | Multiplicity |
+endlegend
+
+package "Provided Interfaces" #F7F7F7 {
+  interface ITimetable <<provided>>
+  interface ITimetableView <<provided>> {
+    +getStudentTimetable(studentId) : List<Session>
+    +getInstructorTimetable(instructorId) : List<Session>
+    +getRoomSchedule(roomId) : List<Session>
+  }
+  ITimetable -up-|> ITimetableView
+  interface ITimetableEdit <<provided>> {
+    +addSession(s : Session) : Session
+    +updateSession(s : Session) : Session
+    +cancelSession(sessionId) : void
+  }
+  ITimetable -up-|> ITimetableEdit
+}
+
+package "Internal Interfaces (between components)" #F7F7F7 {
+  interface IPublish <<internal>> {
+    +publishChange(change : TimetableChange) : void
+  }
+}
+
+package "Timetable Service" #EDF2FA {
+  class TimetableServiceFacade <<service>> {
+    -timetableView : ITimetableView
+    -timetableEdit : ITimetableEdit
+    +TimetableServiceFacade(timetableView, timetableEdit)
+  }
+  class TimetableViewerComponent <<component>> {
+    -reader : ITimetableReader
+    -attendance : IAttendance
+    +TimetableViewerComponent(...)
+  }
+  class TimetableEditorComponent <<component>> {
+    -writer : ITimetableWriter
+    -campus : ICampus
+    -publisher : IPublish
+    +TimetableEditorComponent(...)
+  }
+  class ChangePublisherComponent <<component>> {
+    -notifier : INotification
+    -users : IUserService
+    +ChangePublisherComponent(...)
+  }
+}
+
+package "Required Interfaces" #F7F7F7 {
+  interface ITimetableReader {
+    +findByStudent(studentId) : List<Session>
+    +findByInstructor(instructorId) : List<Session>
+    +findByRoom(roomId) : List<Session>
+  }
+  interface ITimetableWriter {
+    +save(s : Session) : Session
+    +delete(sessionId) : void
+  }
+  interface ITimetableDB <<required>>
+  ITimetableDB -up-|> ITimetableReader
+  ITimetableDB -up-|> ITimetableWriter
+  interface IAttendance <<from Attendance Service>> {
+    +getSessionAttendance(sessionId) : List<AttendanceInfo>
+  }
+  interface ICampus <<from Campus Service>> {
+    +getRoom(roomId) : RoomInfo
+  }
+  interface INotification <<from Notification Service>> {
+    +send(n : NotificationMessage) : void
+  }
+  interface IUserService <<from User Service>> {
+    +validateToken(token) : boolean
+    +getUser(userId) : UserInfo
+  }
+}
+
+package "Domain Model" #F7F7F7 {
+  class Session {
+    -sessionId : String
+    -courseCode : String
+    -instructorId : String
+    -roomId : String
+    -dayOfWeek : int
+    -startTime : Time
+    -endTime : Time
+  }
+  class TimetableChange {
+    -sessionId : String
+    -type : ChangeType
+    -oldSlot : String
+    -newSlot : String
+  }
+  enum ChangeType {
+    ADDED
+    MOVED
+    CANCELLED
+  }
+  TimetableChange --> ChangeType
+  class AttendanceInfo <<DTO>>
+  class NotificationMessage <<DTO>>
+  class RoomInfo <<DTO>>
+  class UserInfo <<DTO>>
+}
+
+package "Adapters (Infrastructure)" #FDF6E3 {
+  class TimetableDBAdapter
+  class InMemoryTimetableDB <<test double>>
+}
+
+package "External Systems" #FDEDEE {
+  class "Timetable DB" as DB_SYS <<database>>
+}
+
+TimetableServiceFacade .up.|> ITimetable
+TimetableServiceFacade "1" -up-> "1" ITimetableView : delegates
+TimetableServiceFacade "1" -up-> "1" ITimetableEdit : delegates
+TimetableViewerComponent .up.|> ITimetableView
+TimetableEditorComponent .up.|> ITimetableEdit
+ChangePublisherComponent .up.|> IPublish
+TimetableViewerComponent "1" -down-> "1" ITimetableReader : reads via
+TimetableViewerComponent "1" -down-> "1" IAttendance : reads attendance via
+TimetableEditorComponent "1" -down-> "1" ITimetableWriter : saves via
+TimetableEditorComponent "1" -down-> "1" ICampus : looks up rooms via
+TimetableEditorComponent "1" -up-> "1" IPublish : publishes via
+ChangePublisherComponent "1" -down-> "1" INotification : notifies via
+ChangePublisherComponent "1" -down-> "1" IUserService : validates token via
+TimetableDBAdapter .up.|> ITimetableDB
+InMemoryTimetableDB .up.|> ITimetableDB
+TimetableDBAdapter "1" -down-> "1" DB_SYS : reads / writes
+ITimetableDB "1" -down- "0..*" Session : stores
+ITimetableDB -[hidden]down-> Session
+@enduml

@@ -1,0 +1,87 @@
+.region {
+  position: fixed;
+  z-index: 70;
+  inset-block-end: 1.25rem;
+  inset-inline-end: 1.25rem;
+  display: grid;
+  gap: 0.625rem;
+  width: min(380px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+.toast {
+  position: relative;
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.875rem 0.875rem 1rem 1rem;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  border-inline-start: 3px solid var(--steel);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.14);
+  overflow: hidden;
+  animation: toast-in 260ms var(--ease) both;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.icon {
+  color: var(--steel);
+  margin-block-start: 2px;
+}
+.text {
+  display: grid;
+  gap: 0.25rem;
+  font-size: var(--step--1);
+  color: var(--text-2);
+  min-width: 0;
+}
+.text strong {
+  color: var(--text);
+  font-size: var(--step-0);
+  font-weight: 500;
+}
+.view {
+  justify-self: start;
+  color: var(--steel);
+  font-weight: 500;
+}
+.close {
+  border: 0;
+  background: transparent;
+  color: var(--text-3);
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.close:hover {
+  background: var(--mist);
+  color: var(--ink);
+}
+.timer {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  height: 2px;
+  background: var(--steel);
+  transform-origin: left;
+  animation: drain linear forwards;
+}
+:global([dir='rtl']) .timer {
+  transform-origin: right;
+}
+.toast[data-paused='true'] .timer {
+  animation-play-state: paused;
+}
+@keyframes drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .timer {
+    display: none;
+  }
+}

@@ -1,0 +1,39 @@
+.types {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.types legend {
+  margin-block-end: 0.5rem;
+}
+.type {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.type:has(input:checked) {
+  border-color: var(--steel);
+  background: var(--surface-3);
+}
+.type input {
+  margin-block-start: 4px;
+  accent-color: var(--ink);
+}
+.type span {
+  display: grid;
+  gap: 2px;
+}
+.type strong {
+  font-weight: 500;
+  font-size: var(--step--1);
+}
+.type small {
+  color: var(--text-3);
+  font-size: 0.75rem;
+}
