@@ -83,3 +83,26 @@ export const SESSIONS = [
   { course: 'MTH201', room: 'S110', weekday: 'sat', start: '10:00', end: '11:30' },
   { course: 'MTH201', room: 'E102', weekday: 'thu', start: '10:00', end: '11:30' },
 ] as const;
+
+/* ---------- smart campus (departments, room equipment, lab rules, teaching assistants) ---------- */
+export const DEPARTMENTS = [
+  { code: 'CSE', name: 'Computer Science and Engineering', nameAr: 'هندسة وعلوم الحاسب', buildings: ['ENG'], staff: ['hana', 'karim', 'laila'] },
+  { code: 'BSC', name: 'Basic Sciences', nameAr: 'العلوم الأساسية', buildings: ['SCI'], staff: ['omar'] },
+] as const;
+
+export const EQUIPMENT: Record<string, string[]> = {
+  E101: ['projector', 'whiteboard', 'wheelchair_access'],
+  E102: ['projector', 'whiteboard'],
+  'Hall E201': ['projector', 'smart_board', 'sound_system', 'video_conference', 'wheelchair_access'],
+  'Networks Lab E301': ['computers', 'network_rack', 'projector', 'lab_benches'],
+  S110: ['whiteboard', 'projector'],
+  S120: ['projector', 'smart_board', 'sound_system', 'wheelchair_access'],
+  'Computing Lab S210': ['computers', 'projector', 'printer_3d'],
+  'Seminar Room L301': ['video_conference', 'smart_board'],
+};
+
+/** Teaching assistants. The first has been allowed to request rooms and labs; the second has not. */
+export const TEACHING_ASSISTANTS = [
+  { key: 'ta_cse', email: 'ta.yasmin@modaragna.edu', fullName: 'Yasmin Nabil', fullNameAr: 'ياسمين نبيل', dept: 'CSE', capabilities: ['rooms.request', 'labs.request'] },
+  { key: 'ta_bsc', email: 'ta.sherif@modaragna.edu', fullName: 'Sherif Kamal', fullNameAr: 'شريف كمال', dept: 'BSC', capabilities: [] },
+] as const;

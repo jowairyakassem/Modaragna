@@ -22,7 +22,7 @@
 
 ## What it does
 
-Modaragna serves five roles (student, instructor, administrator, facility manager and IT administrator), each
+Modaragna serves six roles (student, instructor, teaching assistant, administrator, facility manager and IT administrator), each
 with its own home screen and menu, in English or Arabic with a full right-to-left layout.
 
 - **Campus digital twin.** Live occupancy of shared areas such as libraries, corridors and cafeterias,
@@ -37,6 +37,15 @@ with its own home screen and menu, in English or Arabic with a full right-to-lef
   30 seconds everywhere else, with instructor corrections and a full audit trail.
 - **Timetable, reports and administration.** Room and instructor clash checks, "what if" simulations,
   CSV and PDF reports, user and role management, and an append-only audit log.
+- **Smart campus operations.** Dashboards filtered by building, department, room type, dates, instructor
+  and lab. Room change and reservation requests ranked by a published, versioned priority formula with a
+  fair tie-break, and approvals that the database makes impossible to double book. Lab access by building
+  and department with temporary and permanent grants, an access log that keeps simulated attempts apart
+  from verified physical events, and IT alerts with a notes trail.
+- **AI that advises, people decide.** Room recommendations and priority scores are deterministic and
+  explained. Utilisation forecasts are a linear trend on real history. The campus assistant answers only
+  through tools that check the asker's permissions, and says when data is unavailable instead of guessing.
+  Without an API key it answers from rules.
 
 > **Demo status.** The student information system, the photo portal and the camera feeds are
 > **simulated** and labelled as such in the interface. Lecture minutes use a built-in extractive generator
@@ -59,9 +68,11 @@ Open <http://localhost:8080>. Emails (password resets, alerts) are caught by Mai
 |---|---|---|
 | Student | `ahmed.ali@modaragna.edu` | Today |
 | Instructor | `hana.mostafa@modaragna.edu` | Attendance sessions |
-| Administrator | `admin@modaragna.edu` | Campus twin |
+| Teaching assistant | `ta.yasmin@modaragna.edu` | Dashboard (allowed to request rooms and labs) |
+| Teaching assistant | `ta.sherif@modaragna.edu` | Dashboard (no extra rights yet) |
+| Administrator | `admin@modaragna.edu` | Campus dashboard |
 | Facility manager | `facility@modaragna.edu` | Campus twin, Energy |
-| IT administrator | `it@modaragna.edu` | Users |
+| IT administrator | `it@modaragna.edu` | Campus dashboard, alerts |
 
 The demo password for every account is `Modaragna-2026`. The login page lists these accounts unless
 `DEMO_ACCOUNTS=false`.

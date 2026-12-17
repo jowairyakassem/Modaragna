@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: 'Sign in' };
 const DEMO = [
   ['ahmed.ali@modaragna.edu', 'student'],
   ['hana.mostafa@modaragna.edu', 'instructor'],
+  ['ta.yasmin@modaragna.edu', 'teaching_assistant'],
   ['admin@modaragna.edu', 'administrator'],
   ['facility@modaragna.edu', 'facility_manager'],
   ['it@modaragna.edu', 'it_administrator'],

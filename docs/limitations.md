@@ -26,6 +26,14 @@ deployment later.
 - The Claude and Whisper code paths have not been run against the real APIs in this environment, because
   no keys were provided.
 
+## Smart campus
+- Lab door events come from the "Try the door" simulator and are labelled simulated. No physical reader
+  is connected, so no event is marked verified, and a refused attempt never opens anything.
+- The utilisation forecast is a straight-line trend over recent weeks. It has no seasonality and says so
+  when there are fewer than three weeks of data.
+- The timetable service's internal move endpoints are covered through the allocation tests only.
+- Demo departments, room equipment, lab rules and the two teaching assistants are invented demo data.
+
 ## Product
 
 - Light theme only.

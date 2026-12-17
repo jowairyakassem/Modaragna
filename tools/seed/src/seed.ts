@@ -21,6 +21,7 @@ import { sampleTranscriptFor } from '../../../services/minutes-service/src/sampl
 import { normalizedTerms } from '../../../services/search-service/src/retrieval.ts';
 import { sentences } from '../../../services/search-service/src/text.ts';
 import { instant, local } from '../../../services/attendance-service/src/clock.ts';
+import { seedSmartCampus } from './smart-campus.ts';
 import { BUILDINGS, COURSES, OFFLINE_AREA, PASSWORD, SESSIONS, SPACES, STAFF, STUDENTS } from './data.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -28,6 +29,7 @@ const SCHEMAS: Record<string, string> = {
   users: 'user-service', campus: 'campus-service', occupancy: 'occupancy-service', twin: 'twin-service', prediction: 'prediction-service',
   energy: 'energy-service', lecture: 'lecture-service', minutes: 'minutes-service', search: 'search-service', notification: 'notification-service',
   report: 'report-service', timetable: 'timetable-service', attendance: 'attendance-service', externals: 'externals-sim',
+  allocation: 'allocation-service', access: 'access-service',
 };
 const template = process.env.DATABASE_URL_TEMPLATE;
 if (!template) throw new Error('DATABASE_URL_TEMPLATE is not set. Run node scripts/setup-env.mjs first.');
@@ -68,13 +70,15 @@ async function main() {
   if (firstAdmin !== -1) return createFirstAdmin(process.argv[firstAdmin + 1], process.argv[firstAdmin + 2]);
   if (process.argv.includes('--reset')) await reset();
   const [existing] = await db.users!`select count(*)::int as n from users`;
+  const pw = await hash(PASSWORD, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
   if (existing!.n > 0) {
+    // An older demo database: add only the smart campus data, keeping everything already there.
+    await seedSmartCampus(db, pw, log);
     console.log('The database already has users. Run with --reset to replace everything with fresh demo data.');
     return;
   }
 
   /* ---------- users and SIS ---------- */
-  const pw = await hash(PASSWORD, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
   const ids: Record<string, string> = {};
   for (const u of [...STAFF, ...STUDENTS]) {
     const [r] = await db.users!`
@@ -241,6 +245,7 @@ async function main() {
       recCount += present.length;
     }
   }
+  await seedSmartCampus(db, pw, log);
   log(`${SESSIONS.length} weekly sessions, ${occCount} past classes, ${recCount} attendance records`);
 
   /* ---------- lectures: one sample lecture per course, minutes by the built-in generator ---------- */
