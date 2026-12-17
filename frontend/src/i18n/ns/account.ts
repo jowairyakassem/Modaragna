@@ -45,6 +45,11 @@ const en = {
     type_energy_recommendation: 'Energy recommendations',
     type_occupancy_forecast_high: 'Busy building forecast',
     type_timetable_change: 'Timetable changes',
+    type_room_request_update: 'Updates on my room requests',
+    type_room_request_review: 'Room and lab requests to review',
+    type_access_alert: 'Security alerts',
+    type_access_grant: 'Laboratory access decisions',
+    type_maintenance_update: 'Maintenance reports',
   },
 };
 
@@ -95,6 +100,11 @@ const ar: typeof en = {
     type_energy_recommendation: 'توصيات الطاقة',
     type_occupancy_forecast_high: 'توقع ازدحام مبنى',
     type_timetable_change: 'تغييرات الجدول',
+    type_room_request_update: 'تحديثات طلبات القاعات الخاصة بي',
+    type_room_request_review: 'طلبات القاعات والمعامل للمراجعة',
+    type_access_alert: 'التنبيهات الأمنية',
+    type_access_grant: 'قرارات دخول المعامل',
+    type_maintenance_update: 'بلاغات الصيانة',
   },
 };
 

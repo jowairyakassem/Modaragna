@@ -5,6 +5,7 @@ import { auth } from './ns/auth';
 import { campus } from './ns/campus';
 import { core } from './ns/core';
 import { instructor } from './ns/instructor';
+import { ops } from './ns/ops';
 import { student } from './ns/student';
 import { ux } from './ns/ux';
 import type { Messages } from './en';
@@ -16,6 +17,7 @@ export const ar: Messages = {
   ...campus.ar,
   ...core.ar,
   ...instructor.ar,
+  ...ops.ar,
   ...student.ar,
   ...ux.ar,
 };

@@ -8,6 +8,7 @@ import { serverFetch } from '@/lib/api-server';
 import { fill } from '@/lib/format';
 import { pick } from '@/lib/pick';
 import { Button, ButtonLink, Empty, Input, PageHeader, Panel, Select, Tag, ui } from '@/components/ui';
+import { can } from '@modaragna/contracts';
 import { UserCreate } from '@/components/admin/user-create';
 import s from '../pages.module.css';
 
@@ -28,7 +29,7 @@ type Row = {
 const PAGE_SIZE = 25;
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; status?: string; page?: string }> }) {
-  await requireRole('it_administrator');
+  const me = await requireRole('administrator', 'it_administrator');
   const sp = await searchParams;
   const { m, f, locale } = await getI18n();
   const role = ROLES.includes(sp.role as Role) ? (sp.role as Role) : undefined;
@@ -52,7 +53,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const now = Date.now();
   return (
     <>
-      <PageHeader title={m.users.title} lead={m.users.lead} actions={<UserCreate />} />
+      <PageHeader title={m.users.title} lead={m.users.lead} actions={can(me.role, 'users.manage') ? <UserCreate /> : undefined} />
       <form className={s.toolbar} method="get" role="search">
         <div style={{ flex: '2 1 260px' }}>
           <label className={ui.label} htmlFor="f-q">{m.users.search}</label>

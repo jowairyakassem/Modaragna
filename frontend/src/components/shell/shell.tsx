@@ -6,8 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Bell, BookOpen, Building2, CalendarDays, Camera, Check, FileText, Languages, LogOut, Map, Menu, MessageSquareText,
-  Mic, Moon, QrCode, Search, Settings, ShieldCheck, SlidersHorizontal, Sun, Users, X, Zap,
-} from 'lucide-react';
+  Mic, Moon, QrCode, Search, Settings, ShieldCheck, SlidersHorizontal, Sun, Users, X, Zap, Gauge, DoorOpen, FlaskConical, Wrench, TrendingUp, Scale, ListChecks, Siren, Layers } from 'lucide-react';
 import type { Role } from '@modaragna/contracts';
 import { useI18n } from '@/i18n/client';
 import { fill } from '@/lib/format';
@@ -25,7 +24,8 @@ import s from './shell.module.css';
 const ICONS: Record<string, typeof Bell> = {
   bell: Bell, settings: Settings, sun: Sun, calendar: CalendarDays, book: BookOpen, message: MessageSquareText,
   check: Check, qr: QrCode, mic: Mic, map: Map, file: FileText, zap: Zap, users: Users, building: Building2,
-  camera: Camera, shield: ShieldCheck, sliders: SlidersHorizontal,
+  camera: Camera, shield: ShieldCheck, sliders: SlidersHorizontal, gauge: Gauge, door: DoorOpen, flask: FlaskConical,
+  wrench: Wrench, trend: TrendingUp, scale: Scale, list: ListChecks, alert: Siren, layers: Layers,
 };
 
 export type ShellUser = { fullName: string; fullNameAr: string | null; role: Role; email: string };

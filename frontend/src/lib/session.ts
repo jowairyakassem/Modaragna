@@ -4,7 +4,10 @@ import { redirect } from 'next/navigation';
 import type { Role } from '@modaragna/contracts';
 import { serverFetch } from './api-server';
 
-export type Me = { id: string; email: string; fullName: string; fullNameAr: string | null; role: Role; locale: 'en' | 'ar' };
+export type Me = {
+  id: string; email: string; fullName: string; fullNameAr: string | null; role: Role; locale: 'en' | 'ar';
+  departmentId?: string | null; capabilities?: { capability: string; expiresAt: string | null }[];
+};
 
 /** The signed-in person, read once per request from the user service. */
 export const getMe = cache(async (): Promise<Me> => {
@@ -22,7 +25,8 @@ export async function requireRole(...roles: Role[]): Promise<Me> {
 export const HOME_BY_ROLE: Record<Role, string> = {
   student: '/today',
   instructor: '/teaching',
-  administrator: '/twin',
+  teaching_assistant: '/dashboard',
+  administrator: '/dashboard',
   facility_manager: '/twin',
-  it_administrator: '/users',
+  it_administrator: '/dashboard',
 };

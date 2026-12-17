@@ -19,10 +19,15 @@ export type EditableUser = {
   studentNumber: string | null;
   active: boolean;
   lockedUntil: string | null;
+  departmentId?: string | null;
 };
 
-export function UserEdit({ user, isSelf }: { user: EditableUser; isSelf: boolean }) {
-  const { m, f } = useI18n();
+export type DepartmentOption = { id: string; code: string; name: string; nameAr: string | null };
+
+/* Administrators edit accounts. IT administrators get support actions only (unlock, reset link);
+   the service refuses their edits anyway, so hiding the form is convenience, not the control. */
+export function UserEdit({ user, isSelf, canManage, departments }: { user: EditableUser; isSelf: boolean; canManage: boolean; departments: DepartmentOption[] }) {
+  const { m, f, locale } = useI18n();
   const router = useRouter();
   const [role, setRole] = useState<Role>(user.role);
   const save = useSubmit();
@@ -36,7 +41,8 @@ export function UserEdit({ user, isSelf }: { user: EditableUser; isSelf: boolean
           {fill(m.users.lockedUntil, { time: f.dateTime(user.lockedUntil!) })}
         </Notice>
       ) : null}
-      <form
+      {!canManage ? <Notice tone="info">{m.userOps.supportOnly}</Notice> : null}
+      {canManage ? <form
         className={ui.formGrid}
         onSubmit={async (e) => {
           e.preventDefault();
@@ -47,6 +53,7 @@ export function UserEdit({ user, isSelf }: { user: EditableUser; isSelf: boolean
             fullNameAr: String(fd.get('fullNameAr') || '') || null,
             role,
             studentNumber: role === 'student' ? String(fd.get('studentNumber') || '') || null : null,
+            departmentId: String(fd.get('departmentId') || '') || null,
           };
           const ok = await save.run(() => api(`/users/users/${user.id}`, { method: 'PATCH', body }), m.users.saved);
           if (ok) router.refresh();
@@ -78,10 +85,18 @@ export function UserEdit({ user, isSelf }: { user: EditableUser; isSelf: boolean
             </Field>
           ) : null}
         </div>
+        <Field label={m.userOps.department} htmlFor="e-dept">
+          <Select id="e-dept" name="departmentId" defaultValue={user.departmentId ?? ''}>
+            <option value="">{m.userOps.noDepartment}</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>{d.code} · {locale === 'ar' && d.nameAr ? d.nameAr : d.name}</option>
+            ))}
+          </Select>
+        </Field>
         <div>
           <Button type="submit" variant="primary" busy={save.busy}>{m.users.save}</Button>
         </div>
-      </form>
+      </form> : null}
       <hr style={{ border: 0, borderBlockStart: '1px solid var(--line)', margin: '0.5rem 0' }} />
       {side.flash ? <Notice tone={side.flash.tone} live>{side.flash.text}</Notice> : null}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -103,7 +118,7 @@ export function UserEdit({ user, isSelf }: { user: EditableUser; isSelf: boolean
             {m.users.sendLink}
           </Button>
         ) : null}
-        {!isSelf && user.active ? (
+        {canManage && !isSelf && user.active ? (
           <ConfirmButton
             label={m.users.deactivate}
             title={m.users.deactivateTitle}
@@ -114,7 +129,7 @@ export function UserEdit({ user, isSelf }: { user: EditableUser; isSelf: boolean
             }}
           />
         ) : null}
-        {!user.active ? (
+        {canManage && !user.active ? (
           <Button
             variant="primary"
             busy={side.busy}

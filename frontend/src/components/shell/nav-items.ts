@@ -38,6 +38,29 @@ export function navFor(role: Role): NavGroup[] {
             { href: '/timetable', label: 'timetable', icon: 'calendar' },
           ],
         },
+        {
+          label: 'groupOperations',
+          items: [
+            { href: '/dashboard', label: 'dashboard', icon: 'gauge' },
+            { href: '/requests', label: 'requests', icon: 'door' },
+            { href: '/access', label: 'labs', icon: 'flask' },
+            { href: '/maintenance', label: 'maintenance', icon: 'wrench' },
+          ],
+        },
+        account,
+      ];
+    case 'teaching_assistant':
+      return [
+        {
+          label: 'groupOperations',
+          items: [
+            { href: '/dashboard', label: 'dashboard', icon: 'gauge' },
+            { href: '/requests', label: 'requests', icon: 'door' },
+            { href: '/access', label: 'labs', icon: 'flask' },
+            { href: '/maintenance', label: 'maintenance', icon: 'wrench' },
+            { href: '/timetable', label: 'timetable', icon: 'calendar' },
+          ],
+        },
         account,
       ];
     case 'administrator':
@@ -45,9 +68,34 @@ export function navFor(role: Role): NavGroup[] {
         {
           label: 'groupCampus',
           items: [
+            { href: '/dashboard', label: 'dashboard', icon: 'gauge' },
             { href: '/twin', label: 'twin', icon: 'map' },
             { href: '/timetable', label: 'timetable', icon: 'calendar' },
+            { href: '/insights', label: 'insights', icon: 'trend' },
+            { href: '/assistant', label: 'assistant', icon: 'message' },
             { href: '/reports', label: 'reports', icon: 'file' },
+          ],
+        },
+        {
+          label: 'groupOperations',
+          items: [
+            { href: '/requests', label: 'requests', icon: 'door' },
+            { href: '/requests/rules', label: 'priority', icon: 'scale' },
+            { href: '/access/manage', label: 'accessAdmin', icon: 'flask' },
+            { href: '/access/log', label: 'accessLog', icon: 'list' },
+            { href: '/alerts', label: 'alerts', icon: 'alert' },
+            { href: '/maintenance', label: 'maintenance', icon: 'wrench' },
+          ],
+        },
+        {
+          label: 'groupAdmin',
+          items: [
+            { href: '/users', label: 'users', icon: 'users' },
+            { href: '/departments', label: 'departments', icon: 'layers' },
+            { href: '/courses', label: 'courses', icon: 'book' },
+            { href: '/campus', label: 'campus', icon: 'building' },
+            { href: '/campus/cameras', label: 'cameras', icon: 'camera' },
+            { href: '/audit', label: 'audit', icon: 'shield' },
           ],
         },
         account,
@@ -67,10 +115,21 @@ export function navFor(role: Role): NavGroup[] {
     case 'it_administrator':
       return [
         {
+          label: 'groupOperations',
+          items: [
+            { href: '/dashboard', label: 'dashboard', icon: 'gauge' },
+            { href: '/alerts', label: 'alerts', icon: 'alert' },
+            { href: '/access/log', label: 'accessLog', icon: 'list' },
+            { href: '/access/manage', label: 'accessAdmin', icon: 'flask' },
+            { href: '/maintenance', label: 'maintenance', icon: 'wrench' },
+            { href: '/requests', label: 'requests', icon: 'door' },
+            { href: '/assistant', label: 'assistant', icon: 'message' },
+          ],
+        },
+        {
           label: 'groupAdmin',
           items: [
             { href: '/users', label: 'users', icon: 'users' },
-            { href: '/courses', label: 'courses', icon: 'book' },
             { href: '/campus', label: 'campus', icon: 'building' },
             { href: '/campus/cameras', label: 'cameras', icon: 'camera' },
             { href: '/audit', label: 'audit', icon: 'shield' },

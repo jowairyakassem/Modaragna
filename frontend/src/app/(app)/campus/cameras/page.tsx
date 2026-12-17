@@ -25,7 +25,7 @@ type Cam = {
 };
 
 export default async function CamerasPage() {
-  await requireRole('it_administrator');
+  await requireRole('administrator', 'it_administrator');
   const { m, f, locale } = await getI18n();
   const [cams, spaces, sim] = await Promise.all([
     serverFetch<{ items: Cam[]; healthAvailable: boolean }>('campus', '/cameras'),

@@ -5,6 +5,7 @@ import { auth } from './ns/auth';
 import { campus } from './ns/campus';
 import { core } from './ns/core';
 import { instructor } from './ns/instructor';
+import { ops } from './ns/ops';
 import { student } from './ns/student';
 import { ux } from './ns/ux';
 
@@ -15,6 +16,7 @@ export const en = {
   ...campus.en,
   ...core.en,
   ...instructor.en,
+  ...ops.en,
   ...student.en,
   ...ux.en,
 };

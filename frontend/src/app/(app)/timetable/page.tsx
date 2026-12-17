@@ -11,7 +11,7 @@ import { TimetableEditor, type Room } from '@/components/timetable/editor';
 export const metadata: Metadata = { title: 'Timetable' };
 
 export default async function TimetablePage() {
-  const me = await requireRole('student', 'instructor', 'administrator');
+  const me = await requireRole('student', 'instructor', 'teaching_assistant', 'administrator');
   const { m } = await getI18n();
   const { items } = await serverFetch<{ items: TimetableSession[] }>('timetable', '/sessions');
 

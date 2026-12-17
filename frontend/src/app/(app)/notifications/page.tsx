@@ -12,7 +12,7 @@ import s from '../pages.module.css';
 export const metadata: Metadata = { title: 'Notifications' };
 
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
-  await requireRole('student', 'instructor', 'administrator', 'facility_manager', 'it_administrator');
+  await requireRole('student', 'instructor', 'teaching_assistant', 'administrator', 'facility_manager', 'it_administrator');
   const sp = await searchParams;
   const filter = sp.filter === 'unread' ? 'unread' : 'all';
   const { m } = await getI18n();

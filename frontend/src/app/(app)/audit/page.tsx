@@ -27,7 +27,7 @@ function describe(d: Row['detail']): string {
 }
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ user?: string; action?: string; result?: string; from?: string; to?: string; page?: string }> }) {
-  await requireRole('it_administrator');
+  await requireRole('administrator', 'it_administrator');
   const sp = await searchParams;
   const { m, f } = await getI18n();
   const page = Math.max(1, Number(sp.page) || 1);

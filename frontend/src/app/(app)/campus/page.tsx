@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: 'Buildings and rooms' };
 type Building = BuildingRow & { spaceCount: number; sharedAreaCount: number; sharedCapacity: number };
 
 export default async function CampusAdminPage({ searchParams }: { searchParams: Promise<{ building?: string }> }) {
-  await requireRole('it_administrator');
+  await requireRole('administrator', 'it_administrator');
   const sp = await searchParams;
   const { m, f, locale } = await getI18n();
   const { items: buildings } = await serverFetch<{ items: Building[] }>('campus', '/buildings');

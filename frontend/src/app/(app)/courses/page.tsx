@@ -14,7 +14,7 @@ type Course = { id: string; code: string; title: string; titleAr: string | null;
 type Run = { startedAt: string; finishedAt: string | null; courses: number | null; enrollments: number | null; unmatchedStudents: number | null; error: string | null };
 
 export default async function CoursesPage() {
-  await requireRole('it_administrator');
+  await requireRole('administrator', 'it_administrator');
   const { m, f, locale } = await getI18n();
   const [courses, sis, instructors, sim] = await Promise.all([
     serverFetch<{ items: Course[] }>('user', '/courses'),
