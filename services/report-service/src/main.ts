@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { canViewReport, REPORT_ACCESS, REPORT_TYPES, type ReportType, type Role } from '@modaragna/contracts';
 import { badRequest, createService, forbidden, loadConfig, notFound, start } from '@modaragna/service-kit';
 import { toCsv, toPdf, type ReportDoc } from './render.js';
+import { insightRoutes } from './insights.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -121,6 +122,8 @@ export async function buildApp() {
     if (type === 'energy') return call('energy', '/internal/report', { body: { from, to }, timeoutMs: 60000 });
     return accuracy(from, to);
   }
+
+  insightRoutes(ctx);
 
   const guard = { preHandler: ctx.requirePermission('reports.read') };
   const allowed = (role: Role) => REPORT_TYPES.filter((t) => canViewReport(role, t));
