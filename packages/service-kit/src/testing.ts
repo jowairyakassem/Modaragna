@@ -49,7 +49,8 @@ export async function resetSchema(sql: import('./db.js').Sql): Promise<void> {
  * Point a service at it with USER_SERVICE_URL / <NAME>_SERVICE_URL.
  */
 /** A peer answer: a fixed JSON body, or a function of the request (return undefined for a 404). */
-export type PeerAnswer = unknown | ((req: { method: string; path: string; body: unknown }) => unknown);
+export type PeerRequest = { method: string; path: string; body: unknown };
+export type PeerAnswer = ((req: PeerRequest) => unknown) | Record<string, unknown> | unknown[] | string | number | boolean | null;
 
 export async function fakePeers(jwk: Record<string, unknown>, answers: Record<string, PeerAnswer> = {}) {
   const { createServer } = await import('node:http');

@@ -140,7 +140,7 @@ describe.skipIf(!hasDb)('Allocation Service with a real database', () => {
     expect(codes).toEqual([200, 409]);
     const loser = results.find((r) => r.statusCode === 409)!;
     expect(loser.json().error.code).toBe('room_taken');
-    const [{ n }] = await ctx.sql`select count(*)::int as n from reservations where space_id = ${R_BIG} and status = 'active' and during && tstzrange(${w.startsAt}, ${w.endsAt})`;
+    const [{ n }] = (await ctx.sql`select count(*)::int as n from reservations where space_id = ${R_BIG} and status = 'active' and during && tstzrange(${w.startsAt}, ${w.endsAt})`) as unknown as [{ n: number }];
     expect(n).toBe(1);
     // The database itself refuses a second overlapping booking.
     const loserId = results[0]!.statusCode === 409 ? a : b;
