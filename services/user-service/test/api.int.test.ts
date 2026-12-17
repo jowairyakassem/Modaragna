@@ -5,7 +5,7 @@
 import { generateKeyPairSync, createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hash } from '@node-rs/argon2';
-import { resetSchema, useTestDatabase } from '@modaragna/service-kit/testing';
+import { fakePeers, resetSchema, testKeys, useTestDatabase } from '@modaragna/service-kit/testing';
 
 const hasDb = useTestDatabase();
 const PASSWORD = 'Correct-horse-42';
@@ -14,6 +14,8 @@ describe.skipIf(!hasDb)('User Service with a real database', () => {
   let app: Awaited<ReturnType<typeof import('../src/app.js').buildApp>>['app'];
   let sql: Awaited<ReturnType<typeof import('../src/app.js').buildApp>>['sql'];
   const ids: Record<string, string> = {};
+  const DEPT = '11111111-1111-4111-8111-111111111111';
+  let peers: Awaited<ReturnType<typeof fakePeers>>;
 
   // Sign-in is rate limited per address; give each test request its own.
   let n = 0;
@@ -27,6 +29,9 @@ describe.skipIf(!hasDb)('User Service with a real database', () => {
   };
 
   beforeAll(async () => {
+    // The Campus Registry knows one department.
+    peers = await fakePeers((await testKeys()).jwk, { [`/internal/departments/${DEPT}`]: { department: { id: DEPT } } });
+    process.env.CAMPUS_SERVICE_URL = peers.url;
     const { privateKey } = generateKeyPairSync('ed25519');
     process.env.JWT_PRIVATE_KEY = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
     const { config } = await import('../src/config.js');
@@ -38,6 +43,8 @@ describe.skipIf(!hasDb)('User Service with a real database', () => {
     const pw = await hash(PASSWORD, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
     for (const [key, email, role] of [
       ['it', 'it@test.edu', 'it_administrator'],
+      ['admin', 'admin@test.edu', 'administrator'],
+      ['ta', 'ta@test.edu', 'teaching_assistant'],
       ['student', 'student@test.edu', 'student'],
       ['instructor', 'teacher@test.edu', 'instructor'],
     ] as const) {
@@ -48,6 +55,7 @@ describe.skipIf(!hasDb)('User Service with a real database', () => {
   });
   afterAll(async () => {
     await app?.close();
+    await peers?.close();
   });
 
   it('signs in with httpOnly cookies and returns the profile', async () => {
@@ -85,7 +93,7 @@ describe.skipIf(!hasDb)('User Service with a real database', () => {
     expect(res.json().error.code).toBe('invalid_credentials');
   });
 
-  it('refuses account management to anyone but IT (FR 2.1)', async () => {
+  it('refuses account management to anyone but administrators (FR 2.1)', async () => {
     const student = await as('student@test.edu');
     const res = await app.inject({ method: 'GET', url: '/users', headers: { cookie: student.cookie } });
     expect(res.statusCode).toBe(403);
@@ -93,8 +101,38 @@ describe.skipIf(!hasDb)('User Service with a real database', () => {
     expect(denied!.n).toBeGreaterThanOrEqual(1);
   });
 
-  it('creates an account without a usable password and refuses duplicates', async () => {
+  it('lets IT look accounts up but not create or change them', async () => {
     const it_ = await as('it@test.edu');
+    expect((await app.inject({ method: 'GET', url: '/users', headers: { cookie: it_.cookie } })).statusCode).toBe(200);
+    const create = await app.inject({ method: 'POST', url: '/users', headers: { cookie: it_.cookie }, payload: { email: 'x@test.edu', fullName: 'X Person', role: 'student' } });
+    expect(create.statusCode).toBe(403);
+    const change = await app.inject({ method: 'PATCH', url: `/users/${ids.student}`, headers: { cookie: it_.cookie }, payload: { role: 'administrator' } });
+    expect(change.statusCode).toBe(403);
+  });
+
+  it('creates a teaching assistant in a department and grants a capability until a date', async () => {
+    const admin = await as('admin@test.edu');
+    const res = await app.inject({ method: 'POST', url: '/users', headers: { cookie: admin.cookie }, payload: { email: 'new.ta@test.edu', fullName: 'New TA', role: 'teaching_assistant', departmentId: DEPT } });
+    expect(res.statusCode).toBe(201);
+    const id = res.json().user.id as string;
+    const [row] = await sql`select department_id from users where id = ${id}`;
+    expect(row!.departmentId).toBe(DEPT);
+    const until = new Date(Date.now() + 7 * 86400_000).toISOString();
+    const grant = await app.inject({ method: 'PUT', url: `/users/${id}/capabilities`, headers: { cookie: admin.cookie }, payload: { capability: 'rooms.request', expiresAt: until } });
+    expect(grant.statusCode).toBe(200);
+    const detail = await app.inject({ method: 'GET', url: `/users/${id}`, headers: { cookie: admin.cookie } });
+    expect(detail.json().capabilities).toHaveLength(1);
+    // Students cannot hold these rights.
+    const bad = await app.inject({ method: 'PUT', url: `/users/${ids.student}/capabilities`, headers: { cookie: admin.cookie }, payload: { capability: 'labs.request' } });
+    expect(bad.json().error.code).toBe('capability_not_applicable');
+    const revoke = await app.inject({ method: 'DELETE', url: `/users/${id}/capabilities/rooms.request`, headers: { cookie: admin.cookie } });
+    expect(revoke.statusCode).toBe(200);
+    const [audit] = await sql`select count(*)::int as n from audit_events where action in ('capability_granted','capability_revoked')`;
+    expect(audit!.n).toBe(2);
+  });
+
+  it('creates an account without a usable password and refuses duplicates', async () => {
+    const it_ = await as('admin@test.edu');
     const body = { email: 'new.person@test.edu', fullName: 'New Person', role: 'facility_manager' };
     const res = await app.inject({ method: 'POST', url: '/users', headers: { cookie: it_.cookie }, payload: body });
     expect(res.statusCode).toBe(201);
@@ -109,7 +147,7 @@ describe.skipIf(!hasDb)('User Service with a real database', () => {
 
   it('ends every session of a person whose role changes (US6)', async () => {
     const student = await as('student@test.edu');
-    const it_ = await as('it@test.edu');
+    const it_ = await as('admin@test.edu');
     const res = await app.inject({ method: 'PATCH', url: `/users/${ids.student}`, headers: { cookie: it_.cookie }, payload: { role: 'instructor' } });
     expect(res.statusCode).toBe(200);
     const refresh = await app.inject({ method: 'POST', url: '/auth/refresh', headers: { cookie: `mod_rt=${student.refresh}` } });
@@ -117,9 +155,9 @@ describe.skipIf(!hasDb)('User Service with a real database', () => {
     await app.inject({ method: 'PATCH', url: `/users/${ids.student}`, headers: { cookie: it_.cookie }, payload: { role: 'student', studentNumber: '2026001' } });
   });
 
-  it('stops IT from removing their own access', async () => {
-    const it_ = await as('it@test.edu');
-    const res = await app.inject({ method: 'PATCH', url: `/users/${ids.it}`, headers: { cookie: it_.cookie }, payload: { active: false } });
+  it('stops administrators from removing their own access', async () => {
+    const it_ = await as('admin@test.edu');
+    const res = await app.inject({ method: 'PATCH', url: `/users/${ids.admin}`, headers: { cookie: it_.cookie }, payload: { active: false } });
     expect(res.statusCode).toBe(409);
     expect(res.json().error.code).toBe('self_change');
   });

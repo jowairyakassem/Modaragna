@@ -48,7 +48,10 @@ export async function resetSchema(sql: import('./db.js').Sql): Promise<void> {
  * /.well-known/jwks.json, records every other request (audit writes, notifications) and answers 200.
  * Point a service at it with USER_SERVICE_URL / <NAME>_SERVICE_URL.
  */
-export async function fakePeers(jwk: Record<string, unknown>, answers: Record<string, unknown> = {}) {
+/** A peer answer: a fixed JSON body, or a function of the request (return undefined for a 404). */
+export type PeerAnswer = unknown | ((req: { method: string; path: string; body: unknown }) => unknown);
+
+export async function fakePeers(jwk: Record<string, unknown>, answers: Record<string, PeerAnswer> = {}) {
   const { createServer } = await import('node:http');
   const calls: { method: string; path: string; body: unknown }[] = [];
   const server = createServer((req, res) => {
@@ -63,7 +66,20 @@ export async function fakePeers(jwk: Record<string, unknown>, answers: Record<st
       let body: unknown = raw;
       try { body = raw ? JSON.parse(raw) : null; } catch { /* keep text */ }
       calls.push({ method: req.method ?? 'GET', path, body });
-      const answer = Object.entries(answers).find(([p]) => path.startsWith(p))?.[1];
+      const found = Object.entries(answers).find(([p]) => path.startsWith(p));
+      if (found && typeof found[1] === 'function') {
+        let out: unknown;
+        try {
+          out = (found[1] as (r: { method: string; path: string; body: unknown }) => unknown)({ method: req.method ?? 'GET', path, body });
+        } catch (err) {
+          res.writeHead(500, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'fake_failed', message: String(err) } }));
+          return;
+        }
+        if (out === undefined) res.writeHead(404, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'not_found' } }));
+        else res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(out));
+        return;
+      }
+      const answer = found?.[1];
       if (answer === undefined) {
         res.writeHead(503, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'unavailable' } }));
         return;

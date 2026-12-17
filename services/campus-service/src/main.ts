@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { buildingInput, cameraInput, spaceInput } from '@modaragna/contracts';
 import { badRequest, conflict, createService, HttpError, loadConfig, notFound, start, type ServiceContext, type Sql } from '@modaragna/service-kit';
+import { smartRoutes } from './smart.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const simulate = () => process.env.SIMULATE_EXTERNALS !== 'false';
@@ -80,6 +81,7 @@ export async function buildApp() {
   /* ---------------- Spaces (FR 3.2, 3.5) ---------------- */
   const spaceSelect = () => sql`
     select s.*, b.name as building_name, b.name_ar as building_name_ar, b.code as building_code,
+      coalesce(s.department_id, b.department_id) as effective_department_id,
       exists (select 1 from cameras c where c.space_id = s.id and c.purpose = 'attendance' and c.active) as has_attendance_camera,
       exists (select 1 from cameras c where c.space_id = s.id and c.purpose = 'occupancy' and c.active) as has_occupancy_camera
     from spaces s join buildings b on b.id = s.building_id`;
@@ -222,6 +224,9 @@ export async function buildApp() {
     await audit(req, 'camera_removed', { id });
     return { ok: true };
   });
+
+  /* ---------------- Smart campus: departments, room details, status, maintenance ---------------- */
+  smartRoutes(ctx, spaceSelect);
 
   /* ---------------- ICampus for other services ---------------- */
   internal(ctx, spaceSelect);

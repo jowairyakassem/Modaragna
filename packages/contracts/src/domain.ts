@@ -28,6 +28,7 @@ export const createUserRequest = z.object({
   fullNameAr: z.string().trim().max(120).optional().nullable(),
   role: roleSchema,
   studentNumber: z.string().trim().max(32).optional().nullable(),
+  departmentId: z.uuid().optional().nullable(),
 });
 export const updateUserRequest = createUserRequest.partial().extend({ active: z.boolean().optional() });
 
@@ -130,6 +131,11 @@ export const NOTIFICATION_TYPES = [
   'energy_recommendation',
   'occupancy_forecast_high',
   'timetable_change',
+  'room_request_update',
+  'room_request_review',
+  'access_alert',
+  'access_grant',
+  'maintenance_update',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export const NOTIFICATION_RETENTION_DAYS = 30;
@@ -175,8 +181,9 @@ export const ATTENDANCE_FAILURES = [
 /** Which notification types each role can receive (drives the settings page, FR 12.3). */
 export const NOTIFICATION_TYPES_BY_ROLE: Record<(typeof ROLES)[number], readonly NotificationType[]> = {
   student: ['timetable_change'],
-  instructor: ['minutes_ready', 'timetable_change'],
-  administrator: ['occupancy_forecast_high'],
+  instructor: ['minutes_ready', 'timetable_change', 'room_request_update', 'access_grant', 'maintenance_update'],
+  teaching_assistant: ['timetable_change', 'room_request_update', 'access_grant', 'maintenance_update'],
+  administrator: ['occupancy_forecast_high', 'room_request_review', 'access_alert', 'maintenance_update'],
   facility_manager: ['energy_recommendation', 'occupancy_forecast_high'],
-  it_administrator: ['camera_offline'],
+  it_administrator: ['camera_offline', 'access_alert', 'maintenance_update'],
 };

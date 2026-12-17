@@ -33,6 +33,8 @@ x-env: &env
   REPORT_SERVICE_URL: http://report:4011
   TIMETABLE_SERVICE_URL: http://timetable:4012
   ATTENDANCE_SERVICE_URL: http://attendance:4013
+  ALLOCATION_SERVICE_URL: http://allocation:4014
+  ACCESS_SERVICE_URL: http://access:4015
   EXTERNALS_SERVICE_URL: http://externals:4100
 
 x-build: &build
@@ -133,6 +135,16 @@ services:
     build: { <<: *build, args: { SERVICE: attendance-service } }
     image: modaragna/attendance-service
     environment: { <<: *env, PORT: 4013 }
+  allocation:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: allocation-service } }
+    image: modaragna/allocation-service
+    environment: { <<: *env, PORT: 4014, ANTHROPIC_API_KEY: '${ANTHROPIC_API_KEY:-}', CAMPUS_TZ: '${CAMPUS_TZ:-Africa/Cairo}' }
+  access:
+    <<: *service
+    build: { <<: *build, args: { SERVICE: access-service } }
+    image: modaragna/access-service
+    environment: { <<: *env, PORT: 4015, CAMPUS_TZ: '${CAMPUS_TZ:-Africa/Cairo}' }
   externals:
     <<: *service
     build: { <<: *build, args: { SERVICE: externals-sim } }

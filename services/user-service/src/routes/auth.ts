@@ -209,9 +209,10 @@ export function authRoutes(ctx: ServiceContext<UserConfig>, keys: Keys) {
 
   app.get('/me', { preHandler: ctx.authenticate }, async (req: FastifyRequest) => {
     const me = ctx.user(req);
-    const [u] = (await sql`select id, email, full_name, full_name_ar, role, locale, active from users where id = ${me.userId}`) as unknown as UserRow[];
+    const [u] = (await sql`select id, email, full_name, full_name_ar, role, locale, active, department_id from users where id = ${me.userId}`) as unknown as (UserRow & { departmentId: string | null })[];
     if (!u || !u.active) throw new HttpError(401, 'session_expired', 'Sign in again.');
-    return { user: publicUser(u) };
+    const capabilities = await sql`select capability, expires_at from user_capabilities where user_id = ${me.userId} and (expires_at is null or expires_at > now())`;
+    return { user: { ...publicUser(u), departmentId: u.departmentId, capabilities: capabilities.map((c) => ({ capability: c.capability, expiresAt: c.expiresAt })) } };
   });
 
   app.patch('/me', { preHandler: ctx.authenticate }, async (req) => {

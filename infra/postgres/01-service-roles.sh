@@ -3,7 +3,7 @@
 # Each role owns only its schema and cannot read the others.
 set -eu
 : "${SERVICE_DB_PASSWORD:?SERVICE_DB_PASSWORD must be set}"
-for s in users campus occupancy twin prediction energy lecture minutes search notification report timetable attendance externals; do
+for s in users campus occupancy twin prediction energy lecture minutes search notification report timetable attendance allocation access externals; do
   psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<SQL
 DO \$\$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${s}_svc') THEN

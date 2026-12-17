@@ -265,6 +265,35 @@ export async function buildApp() {
 
   app.get('/internal/sessions', { preHandler: ctx.requireService }, async () => ({ items: await sql`select * from sessions` }));
 
+  app.get<{ Params: { id: string } }>('/internal/sessions/:id', { preHandler: ctx.requireService }, async (req) => {
+    const [row] = (await sql`select * from sessions where id = ${ctx.parse(z.uuid(), req.params.id)}`) as unknown as Session[];
+    if (!row) throw notFound('session');
+    return { session: (await enrich([row]))[0] };
+  });
+
+  /*
+   * An approved room request moves a weekly session to another room. The exclusion constraint
+   * on sessions still guards against a clash, so two approvals can never take the same slot.
+   */
+  app.post<{ Params: { id: string } }>('/internal/sessions/:id/move', { preHandler: ctx.requireService }, async (req) => {
+    const id = ctx.parse(z.uuid(), req.params.id);
+    const b = ctx.parse(z.object({ roomId: z.uuid(), changedBy: z.uuid(), requestId: z.uuid() }), req.body);
+    const [before] = (await sql`select * from sessions where id = ${id}`) as unknown as Session[];
+    if (!before) throw notFound('session');
+    await teachingRoom(b.roomId);
+    let row: Session;
+    try {
+      [row] = (await sql`update sessions set room_id = ${b.roomId}, updated_at = now() where id = ${id} returning *`) as unknown as [Session];
+    } catch (err) {
+      if ((err as { code?: string }).code === '23P01') throw conflict('room_clash', 'Another session already uses this room at that time.');
+      throw err;
+    }
+    await sql`insert into changes (session_id, before, after, changed_by, source) values (${id}, ${sql.json(before as never)}, ${sql.json({ ...row, requestId: b.requestId } as never)}, ${b.changedBy}, 'room_request')`;
+    await pushToAttendance(row);
+    await notifyChange(row, before);
+    return { session: row };
+  });
+
   return ctx;
 }
 

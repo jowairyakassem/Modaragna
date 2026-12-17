@@ -13,6 +13,8 @@ export const SERVICES = {
   report: { port: 4011, prefix: 'reports' },
   timetable: { port: 4012, prefix: 'timetable' },
   attendance: { port: 4013, prefix: 'attendance' },
+  allocation: { port: 4014, prefix: 'allocation' },
+  access: { port: 4015, prefix: 'access' },
   externals: { port: 4100, prefix: 'externals' },
 } as const;
 export type ServiceName = keyof typeof SERVICES;

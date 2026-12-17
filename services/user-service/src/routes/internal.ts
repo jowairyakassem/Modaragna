@@ -28,7 +28,7 @@ export function internalRoutes(ctx: ServiceContext<UserConfig>) {
     const { ids, roles } = ctx.parse(z.object({ ids: z.array(z.uuid()).max(5000).optional(), roles: z.array(z.enum(ROLES)).optional() }), req.body);
     if (!ids?.length && !roles?.length) return { items: [] };
     const items = await sql`
-      select id, email, full_name, full_name_ar, role, locale, student_number from users
+      select id, email, full_name, full_name_ar, role, locale, student_number, department_id from users
       where active and (${ids?.length ? sql`id in ${sql(ids)}` : sql`false`} or ${roles?.length ? sql`role in ${sql(roles)}` : sql`false`})`;
     return { items };
   });
@@ -65,5 +65,30 @@ export function internalRoutes(ctx: ServiceContext<UserConfig>) {
       select c.id, c.code, c.title, c.title_ar, (select count(*)::int from enrollments e where e.course_id = c.id) as enrolled,
              (select array_agg(instructor_id) from course_instructors ci where ci.course_id = c.id) as instructor_ids
       from courses c order by code`,
+  }));
+
+  /* The facts an access or request decision needs, read fresh on every decision. */
+  app.get<{ Params: { id: string } }>('/internal/users/:id/profile', guard, async (req) => {
+    const id = ctx.parse(z.uuid(), req.params.id);
+    const [u] = await sql`select id, email, full_name, full_name_ar, role, department_id, active, locale from users where id = ${id}`;
+    if (!u) throw notFound('user');
+    const capabilities = await sql`select capability, expires_at from user_capabilities where user_id = ${id} and (expires_at is null or expires_at > now())`;
+    return { user: u, capabilities };
+  });
+
+  /* Instructors and teaching assistants, for dashboard filters and activity. */
+  app.get('/internal/users/staff', guard, async (req) => {
+    const q = ctx.parse(z.object({ departmentId: z.uuid().optional() }), req.query);
+    return {
+      items: await sql`
+        select id, full_name, full_name_ar, role, department_id, active from users
+        where role in ('instructor','teaching_assistant') and (${q.departmentId ?? null}::uuid is null or department_id = ${q.departmentId ?? null})
+        order by full_name`,
+    };
+  });
+
+  /* Department sizes, for the department screens. */
+  app.get('/internal/users/department-counts', guard, async () => ({
+    items: await sql`select department_id, role, count(*)::int as n from users where active and department_id is not null group by 1, 2`,
   }));
 }

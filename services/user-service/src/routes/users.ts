@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { createUserRequest, roleSchema, updateUserRequest } from '@modaragna/contracts';
-import { conflict, notFound, type ServiceContext } from '@modaragna/service-kit';
+import { capabilityGrantInput, CAPABILITIES, createUserRequest, roleSchema, updateUserRequest } from '@modaragna/contracts';
+import { badRequest, conflict, notFound, type ServiceContext } from '@modaragna/service-kit';
 import { recordAudit } from '../audit.js';
 import type { UserConfig } from '../config.js';
 import { hashPassword } from './auth.js';
@@ -11,24 +11,41 @@ const listQuery = z.object({
   q: z.string().trim().max(100).optional(),
   role: roleSchema.optional(),
   status: z.enum(['active', 'inactive', 'all']).default('all'),
+  departmentId: z.uuid().optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(5).max(100).default(25),
 });
 
-/** FR 2.1, 2.2 — IT administrators manage accounts and roles. */
+/**
+ * FR 2.1, 2.2 — the Administrator manages accounts, roles, departments and capabilities.
+ * The IT administrator can look accounts up and unlock them for technical support.
+ */
 export function userRoutes(ctx: ServiceContext<UserConfig>) {
-  const { app, sql } = ctx;
+  const { app, sql, call } = ctx;
   const guard = { preHandler: ctx.requirePermission('users.manage') };
+  const support = { preHandler: ctx.requirePermission('users.manage', 'users.support') };
 
-  app.get('/users', guard, async (req) => {
+  /** Departments live in the Campus Registry: an unknown id is refused before it is stored. */
+  const checkDepartment = async (id: string | null | undefined) => {
+    if (!id) return;
+    try {
+      await call('campus', `/internal/departments/${id}`);
+    } catch (e) {
+      if ((e as { status?: number }).status === 404) throw badRequest('unknown_department', 'Choose an existing department.');
+      throw e;
+    }
+  };
+
+  app.get('/users', support, async (req) => {
     const q = ctx.parse(listQuery, req.query);
     const term = q.q ? `%${q.q.toLowerCase()}%` : null;
     const where = sql`
       where (${term}::text is null or lower(full_name) like ${term} or lower(email::text) like ${term} or student_number ilike ${term})
         and (${q.role ?? null}::text is null or role = ${q.role ?? null})
-        and (${q.status} = 'all' or (${q.status} = 'active') = active)`;
+        and (${q.status} = 'all' or (${q.status} = 'active') = active)
+        and (${q.departmentId ?? null}::uuid is null or department_id = ${q.departmentId ?? null})`;
     const rows = await sql`
-      select id, email, full_name, full_name_ar, role, student_number, active, locked_until, created_at,
+      select id, email, full_name, full_name_ar, role, student_number, department_id, active, locked_until, created_at,
              (select max(occurred_at) from audit_events a where a.user_id = users.id and a.action = 'sign_in' and a.result = 'success') as last_sign_in
       from users ${where}
       order by full_name
@@ -37,16 +54,19 @@ export function userRoutes(ctx: ServiceContext<UserConfig>) {
     return { items: rows, total, page: q.page, pageSize: q.pageSize };
   });
 
-  app.get<{ Params: { id: string } }>('/users/:id', guard, async (req) => {
+  app.get<{ Params: { id: string } }>('/users/:id', support, async (req) => {
     const id = ctx.parse(z.uuid(), req.params.id);
-    const [u] = await sql`select id, email, full_name, full_name_ar, role, student_number, active, locked_until, created_at from users where id = ${id}`;
+    const [u] = await sql`select id, email, full_name, full_name_ar, role, student_number, department_id, active, locked_until, created_at from users where id = ${id}`;
     if (!u) throw notFound('user');
     const courses = await sql`
       select c.id, c.code, c.title, 'instructor' as relation from course_instructors ci join courses c on c.id = ci.course_id where ci.instructor_id = ${id}
       union all
       select c.id, c.code, c.title, 'student' from enrollments e join courses c on c.id = e.course_id where e.student_id = ${id}
       order by code`;
-    return { user: u, courses };
+    const capabilities = await sql`
+      select c.capability, c.granted_at, c.expires_at, g.full_name as granted_by_name
+      from user_capabilities c left join users g on g.id = c.granted_by where c.user_id = ${id} order by c.capability`;
+    return { user: u, courses, capabilities };
   });
 
   /* Creating an account sends a set-password link, so IT never handles passwords. */
@@ -55,9 +75,10 @@ export function userRoutes(ctx: ServiceContext<UserConfig>) {
     const body = ctx.parse(createUserRequest, req.body);
     const [exists] = await sql`select 1 from users where email = ${body.email}`;
     if (exists) throw conflict('email_taken', 'An account with this email already exists.');
+    await checkDepartment(body.departmentId);
     const [u] = await sql`
-      insert into users (email, full_name, full_name_ar, role, student_number)
-      values (${body.email}, ${body.fullName}, ${body.fullNameAr ?? null}, ${body.role}, ${body.studentNumber ?? null})
+      insert into users (email, full_name, full_name_ar, role, student_number, department_id)
+      values (${body.email}, ${body.fullName}, ${body.fullNameAr ?? null}, ${body.role}, ${body.studentNumber ?? null}, ${body.departmentId ?? null})
       returning id, email, full_name, role, locale`;
     // An unusable random password until the person sets their own through the reset flow.
     await sql`insert into credentials (user_id, password_hash) values (${u!.id as string}, ${await hashPassword(newOpaqueToken())})`;
@@ -79,7 +100,9 @@ export function userRoutes(ctx: ServiceContext<UserConfig>) {
       const [taken] = await sql`select 1 from users where email = ${body.email} and id <> ${id}`;
       if (taken) throw conflict('email_taken', 'An account with this email already exists.');
     }
+    if (body.departmentId) await checkDepartment(body.departmentId);
     const set: Record<string, unknown> = {};
+    if (body.departmentId !== undefined) set.department_id = body.departmentId;
     if (body.email !== undefined) set.email = body.email;
     if (body.fullName !== undefined) set.full_name = body.fullName;
     if (body.fullNameAr !== undefined) set.full_name_ar = body.fullNameAr;
@@ -105,12 +128,40 @@ export function userRoutes(ctx: ServiceContext<UserConfig>) {
     return { user: u };
   });
 
-  app.post<{ Params: { id: string } }>('/users/:id/unlock', guard, async (req) => {
+  app.post<{ Params: { id: string } }>('/users/:id/unlock', support, async (req) => {
     const me = ctx.user(req);
     const id = ctx.parse(z.uuid(), req.params.id);
     const [u] = await sql`update users set locked_until = null, failed_attempts = 0 where id = ${id} returning id`;
     if (!u) throw notFound('user');
     await recordAudit(sql, { userId: me.userId, action: 'user_unlocked', result: 'success', detail: { targetId: id }, ip: req.ip });
+    return { ok: true };
+  });
+
+  /* Capabilities: extra rights an administrator grants to one person, optionally until a date. */
+  app.put<{ Params: { id: string } }>('/users/:id/capabilities', guard, async (req) => {
+    const me = ctx.user(req);
+    const id = ctx.parse(z.uuid(), req.params.id);
+    const body = ctx.parse(capabilityGrantInput, req.body);
+    if (body.expiresAt && Date.parse(body.expiresAt) <= Date.now()) throw badRequest('end_in_past', 'Choose an end date in the future.');
+    const [u] = await sql`select role from users where id = ${id} and active`;
+    if (!u) throw notFound('user');
+    if (!['instructor', 'teaching_assistant'].includes(String(u.role)))
+      throw badRequest('capability_not_applicable', 'Only instructors and teaching assistants can hold these rights.');
+    await sql`
+      insert into user_capabilities (user_id, capability, granted_by, expires_at)
+      values (${id}, ${body.capability}, ${me.userId}, ${body.expiresAt ?? null})
+      on conflict (user_id, capability) do update set granted_by = excluded.granted_by, granted_at = now(), expires_at = excluded.expires_at`;
+    await recordAudit(sql, { userId: me.userId, action: 'capability_granted', result: 'success', detail: { targetId: id, capability: body.capability, expiresAt: body.expiresAt ?? null }, ip: req.ip });
+    return { ok: true };
+  });
+
+  app.delete<{ Params: { id: string; cap: string } }>('/users/:id/capabilities/:cap', guard, async (req) => {
+    const me = ctx.user(req);
+    const id = ctx.parse(z.uuid(), req.params.id);
+    const cap = ctx.parse(z.enum(CAPABILITIES), req.params.cap);
+    const [row] = await sql`delete from user_capabilities where user_id = ${id} and capability = ${cap} returning user_id`;
+    if (!row) throw notFound('capability');
+    await recordAudit(sql, { userId: me.userId, action: 'capability_revoked', result: 'success', detail: { targetId: id, capability: cap }, ip: req.ip });
     return { ok: true };
   });
 }

@@ -16,6 +16,15 @@ export const ERROR_CODES = [
   'room_clash',
   'instructor_clash',
   'confirmation_required',
+  'room_unavailable',
+  'room_taken',
+  'room_too_small',
+  'missing_equipment',
+  'capability_required',
+  'department_restricted',
+  'priority_override_required',
+  'request_closed',
+  'unknown_department',
   'internal_error',
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];

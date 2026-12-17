@@ -27,7 +27,7 @@ malformed, so a typo fails fast instead of at the first request.
 | `LOG_LEVEL` | no | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace` or `silent`. |
 | `SIMULATE_EXTERNALS` | no | `true` | Uses the built-in simulators for the SIS, the photo portal and the camera feeds. Simulated data is labelled in the interface. |
 | `CAMPUS_TZ` | no | `Africa/Cairo` | Time zone for timetables, attendance windows and simulated occupancy. |
-| `<NAME>_SERVICE_URL` | no | `http://127.0.0.1:<port>` | Where each service reaches the others: `USER_`, `CAMPUS_`, `OCCUPANCY_`, `TWIN_`, `PREDICTION_`, `ENERGY_`, `LECTURE_`, `MINUTES_`, `SEARCH_`, `NOTIFICATION_`, `REPORT_`, `TIMETABLE_`, `ATTENDANCE_` and `EXTERNALS_SERVICE_URL`. Docker Compose sets them to the container names. |
+| `<NAME>_SERVICE_URL` | no | `http://127.0.0.1:<port>` | Where each service reaches the others: `USER_`, `CAMPUS_`, `OCCUPANCY_`, `TWIN_`, `PREDICTION_`, `ENERGY_`, `LECTURE_`, `MINUTES_`, `SEARCH_`, `NOTIFICATION_`, `REPORT_`, `TIMETABLE_`, `ATTENDANCE_`, `ALLOCATION_`, `ACCESS_` and `EXTERNALS_SERVICE_URL`. Docker Compose sets them to the container names. |
 
 \* Set one of `DATABASE_URL_TEMPLATE` or `DATABASE_URL`.
 
@@ -71,6 +71,19 @@ output as such. See [`ai/README.md`](../ai/README.md).
 | `OPENAI_API_KEY` | empty | Turns on hosted Whisper transcription (files up to 25 MB). |
 | `ASR_URL` | empty | A self-hosted, OpenAI-compatible transcription endpoint (for example a Whisper server). Takes priority over the hosted API and has no size limit. |
 | `ASR_MODEL` | `whisper-1` | Model name sent to the transcription endpoint. |
+
+## Smart campus AI (room requests, insights and the assistant)
+
+The room request, lab access and analytics features work fully without AI: priority scores,
+room recommendations, access decisions and anomaly alerts are deterministic rules. With a key,
+Claude adds advisory extras (reading the urgency of a request's reason, plain-language insight
+summaries, and the campus assistant). An administrator always makes the decision.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | empty | Shared with the lecture features above. Turns on the advisory AI extras. |
+| `ANTHROPIC_INSIGHTS_MODEL` | `claude-opus-5-5` | Model for urgency reading, insight summaries and the assistant. Requests opt into Anthropic's server-side fallback, so a declined request is retried on a fallback model. |
+| `AI_DISABLED` | empty | Set to `true` to keep AI off even when a key is present. Everything falls back to the rule-based versions, which are labelled as such. |
 
 ## Forecasts
 

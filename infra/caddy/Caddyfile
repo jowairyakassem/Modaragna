@@ -67,6 +67,12 @@
 		handle_path /api/attendance/* {
 			reverse_proxy attendance:4013
 		}
+		handle_path /api/allocation/* {
+			reverse_proxy allocation:4014
+		}
+		handle_path /api/access/* {
+			reverse_proxy access:4015
+		}
 		handle_path /api/externals/* {
 			reverse_proxy externals:4100
 		}

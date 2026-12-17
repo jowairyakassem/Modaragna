@@ -19,6 +19,7 @@ const FOLDERS: Record<ServiceName, string> = {
   prediction: 'prediction-service', energy: 'energy-service', lecture: 'lecture-service', minutes: 'minutes-service',
   search: 'search-service', notification: 'notification-service', report: 'report-service',
   timetable: 'timetable-service', attendance: 'attendance-service', externals: 'externals-sim',
+  allocation: 'allocation-service', access: 'access-service',
 };
 
 const byPort = new Map<number, ServiceName>(Object.entries(SERVICES).map(([n, s]) => [s.port, n as ServiceName]));
@@ -31,7 +32,7 @@ function root() {
 }
 const load = (rel: string) => import(/* webpackIgnore: true */ /* turbopackIgnore: true */ pathToFileURL(path.join(root(), rel)).href);
 
-const SCHEMAS = ['users', 'campus', 'occupancy', 'twin', 'prediction', 'energy', 'lecture', 'minutes', 'search', 'notification', 'report', 'timetable', 'attendance', 'externals'];
+const SCHEMAS = ['users', 'campus', 'occupancy', 'twin', 'prediction', 'energy', 'lecture', 'minutes', 'search', 'notification', 'report', 'timetable', 'attendance', 'externals', 'allocation', 'access'];
 /** Bump to rebuild the demo database from scratch on the next cold start. */
 const LAYOUT_VERSION = 2;
 let adminUrl = '';

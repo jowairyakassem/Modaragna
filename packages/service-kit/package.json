@@ -22,14 +22,15 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
     "@fastify/cookie": "11.1.5",
     "@fastify/helmet": "13.2.1",
     "@modaragna/contracts": "workspace:*",
     "fastify": "5.12.9",
     "jose": "6.3.1",
+    "nodemailer": "10.6.6",
     "postgres": "3.4.11",
-    "zod": "4.6.7",
-    "nodemailer": "10.6.6"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/nodemailer": "8.0.2"

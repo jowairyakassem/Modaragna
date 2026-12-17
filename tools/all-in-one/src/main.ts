@@ -41,6 +41,7 @@ const FOLDERS: Record<ServiceName, string> = {
   prediction: 'prediction-service', energy: 'energy-service', lecture: 'lecture-service', minutes: 'minutes-service',
   search: 'search-service', notification: 'notification-service', report: 'report-service',
   timetable: 'timetable-service', attendance: 'attendance-service', externals: 'externals-sim',
+  allocation: 'allocation-service', access: 'access-service',
 };
 const byPrefix = new Map<string, number>(Object.entries(SERVICES).map(([name, s]) => [s.prefix, s.port]));
 let ready = false;
