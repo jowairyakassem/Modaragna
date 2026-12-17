@@ -29,8 +29,8 @@ deployment later.
 ## Smart campus
 - Lab door events come from the "Try the door" simulator and are labelled simulated. No physical reader
   is connected, so no event is marked verified, and a refused attempt never opens anything.
-- The utilisation forecast is a straight-line trend over recent weeks. It has no seasonality and says so
-  when there are fewer than three weeks of data.
+- The demand forecast is a straight-line trend over the last 12 weeks of requests. It knows nothing about
+  holidays or exams, and marks itself low confidence when fewer than four of those weeks had requests.
 - The timetable service's internal move endpoints are covered through the allocation tests only.
 - Demo departments, room equipment, lab rules and the two teaching assistants are invented demo data.
 
