@@ -10,6 +10,7 @@ import type { Space } from '@/lib/ops-types';
 import { Button, Field, Input, Notice, Panel, Select, Textarea, ui } from '@/components/ui';
 import { useSubmit } from '@/components/ui/use-submit';
 import { hhmm } from './bits';
+import p from '@/app/(app)/pages.module.css';
 
 type Session = { id: string; weekday: string; startMin: number; endMin: number; roomId: string; room: { name: string; buildingCode: string } | null };
 
@@ -67,6 +68,8 @@ export function RequestForm({ rooms, buildings, sessions, canTerm, canLab }: {
         }}
       >
         {flash ? <Notice tone={flash.tone} live>{flash.text}</Notice> : null}
+        <section className={p.formSection}>
+          <div className={p.formSectionHead}><h3>{m.req.form.secWhat}</h3><p>{m.req.form.secWhatLead}</p></div>
         <div className={ui.formRow}>
           <Field label={m.req.form.kind} htmlFor="rq-kind">
             <Select id="rq-kind" value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
@@ -112,6 +115,9 @@ export function RequestForm({ rooms, buildings, sessions, canTerm, canLab }: {
             </Field>
           ) : null}
         </div>
+        </section>
+        <section className={p.formSection}>
+          <div className={p.formSectionHead}><h3>{m.req.form.secWhere}</h3><p>{m.req.form.secWhereLead}</p></div>
         <div className={ui.formRow}>
           <Field label={m.req.form.requestedRoom} htmlFor="rq-room" optional={kind === 'specific_room' ? undefined : m.shared.optional}>
             <Select id="rq-room" name="requestedSpaceId" defaultValue="" required={kind === 'specific_room'}>
@@ -126,6 +132,9 @@ export function RequestForm({ rooms, buildings, sessions, canTerm, canLab }: {
             </Select>
           </Field>
         </div>
+        </section>
+        <section className={p.formSection}>
+          <div className={p.formSectionHead}><h3>{m.req.form.secWhen}</h3></div>
         <div className={ui.formRow}>
           <Field label={m.req.form.students} htmlFor="rq-students">
             <Input id="rq-students" name="students" type="number" min={1} max={5000} required />
@@ -140,28 +149,34 @@ export function RequestForm({ rooms, buildings, sessions, canTerm, canLab }: {
             <Input id="rq-end" name="endsAt" type="datetime-local" required />
           </Field>
         </div>
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend className={ui.label}>{m.req.form.requirements}</legend>
-          <div className={ui.formRow} style={{ flexWrap: 'wrap' }}>
+        </section>
+        <section className={p.formSection}>
+          <div className={p.formSectionHead}><h3 id="rq-equip">{m.req.form.secEquip}</h3><p>{m.req.form.secEquipLead}</p></div>
+          <div className={p.toggles} role="group" aria-labelledby="rq-equip">
             {EQUIPMENT.map((e) => (
-              <label key={e} className={ui.checkbox}>
+              <label key={e} className={p.toggle}>
                 <input type="checkbox" checked={requirements.includes(e)} onChange={(ev) => setRequirements((v) => (ev.target.checked ? [...v, e] : v.filter((x) => x !== e)))} />
+                <span className={p.toggleMark} aria-hidden>{requirements.includes(e) ? '✓' : ''}</span>
                 {m.shared.equipment[e]}
               </label>
             ))}
           </div>
-        </fieldset>
+        </section>
+        <section className={p.formSection}>
+          <div className={p.formSectionHead}><h3>{m.req.form.secWhy}</h3><p>{m.req.form.secWhyLead}</p></div>
+
         <Field label={m.req.form.reason} htmlFor="rq-reason" hint={m.req.form.reasonHint}>
           <Textarea id="rq-reason" name="reason" required minLength={10} maxLength={1000} rows={3} />
         </Field>
         <Field label={m.req.form.notes} htmlFor="rq-notes" optional={m.shared.optional}>
           <Textarea id="rq-notes" name="notes" maxLength={1000} rows={2} />
         </Field>
-        <div>
-          <label className={ui.checkbox}><input type="checkbox" name="emergency" /> {m.req.form.emergency}</label>
-          <p className={ui.hint}>{m.req.form.emergencyHint}</p>
+        <div style={{ padding: '0.75rem 1rem', border: '1px solid var(--warn-line)', background: 'var(--warn-bg)', borderRadius: 'var(--radius)' }}>
+          <label className={ui.checkbox} style={{ fontWeight: 500 }}><input type="checkbox" name="emergency" /> {m.req.form.emergency}</label>
+          <p className={ui.hint} style={{ marginBlockStart: '0.25rem' }}>{m.req.form.emergencyHint}</p>
         </div>
-        <div>
+        </section>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', paddingBlockStart: '1rem', borderBlockStart: '1px solid var(--line)' }}>
           <Button type="submit" variant="primary" busy={busy}>{m.req.form.submit}</Button>
         </div>
       </form>

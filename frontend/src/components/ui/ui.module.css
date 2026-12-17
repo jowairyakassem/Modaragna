@@ -134,6 +134,8 @@ select.input {
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
 }
 .panelHead {
   display: flex;
@@ -147,7 +149,8 @@ select.input {
 .panelHead h2,
 .panelHead h3 {
   font-size: var(--step-0);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.005em;
 }
 .panelHead p {
   font-size: var(--step--1);
@@ -306,11 +309,17 @@ select.input {
   justify-items: center;
   text-align: center;
   gap: 0.5rem;
-  padding: 3rem 1.5rem;
+  padding: 2.5rem 1.5rem;
   color: var(--text-2);
 }
 .empty svg {
-  color: var(--line-strong);
+  color: var(--steel);
+  background: var(--steel-soft);
+  border-radius: 999px;
+  padding: 0.625rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-block-end: 0.25rem;
 }
 .empty h3 {
   font-size: var(--step-0);
@@ -325,14 +334,46 @@ select.input {
 .stat {
   display: grid;
   gap: 0.125rem;
+  align-content: start;
+}
+.statHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.statIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: var(--steel-soft);
+  color: var(--steel);
+  flex: none;
+}
+.stat_ok .statIcon { background: var(--ok-bg); color: var(--ok); }
+.stat_warn .statIcon { background: var(--warn-bg); color: var(--warn); }
+.stat_bad .statIcon { background: var(--bad-bg); color: var(--bad); }
+.stat_bad .statValue { color: var(--bad); }
+.statLink {
+  color: inherit;
+  text-decoration: none;
+}
+.statLink:hover .statLabel {
+  color: var(--steel);
+  text-decoration: underline;
 }
 .statLabel {
   font-size: var(--step--1);
-  color: var(--text-3);
+  color: var(--text-2);
+  font-weight: 500;
 }
 .statValue {
+  margin-block-start: 0.25rem;
   font-size: var(--step-3);
-  font-weight: 500;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
   color: var(--ink);

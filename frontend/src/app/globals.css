@@ -41,8 +41,10 @@
   --series-2: #d0681a;
   --series-3: #0f8f80;
 
-  --radius: 6px;
-  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-sm: 5px;
+  --shadow-sm: 0 1px 2px rgb(19 41 75 / 0.05), 0 1px 1px rgb(19 41 75 / 0.03);
+  --shadow-md: 0 4px 14px rgb(19 41 75 / 0.08), 0 1px 3px rgb(19 41 75 / 0.05);
   --focus: 0 0 0 3px rgb(61 106 158 / 0.35);
 
   --font: 'Readex Pro', system-ui, 'Segoe UI', Tahoma, sans-serif;
@@ -141,6 +143,8 @@
   --scrim-nav: rgb(0 0 0 / 0.5);
   --plan-grid: #1a2535;
   --plan-grid-2: #223044;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 6px 18px rgb(0 0 0 / 0.35);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
@@ -196,6 +200,8 @@
     --scrim-nav: rgb(0 0 0 / 0.5);
     --plan-grid: #1a2535;
     --plan-grid-2: #223044;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow-md: 0 6px 18px rgb(0 0 0 / 0.35);
   }
 }
 

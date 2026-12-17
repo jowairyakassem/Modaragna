@@ -61,7 +61,7 @@ export default async function AccessManagePage() {
                 {pol.items.map(({ lab, policy }) => (
                   <tr key={lab.id}>
                     <td><span className={ui.cellMain}>{lab.name}</span><span className={ui.cellSub}>{lab.buildingName} {lab.status !== 'available' ? <StatusTag value={lab.status}>{m.shared.roomStatus[lab.status as 'available']}</StatusTag> : null}</span></td>
-                    <td>{lab.effectiveDepartmentId ? depName.get(lab.effectiveDepartmentId) ?? '—' : '—'}{policy?.departmentIds.length ? <span className={ui.cellSub}>+ {policy.departmentIds.map((d) => depName.get(d) ?? d).join(', ')}</span> : null}</td>
+                    <td>{lab.effectiveDepartmentId ? depName.get(lab.effectiveDepartmentId) ?? '—' : '—'}{(() => { const extra = (policy?.departmentIds ?? []).filter((d) => d !== lab.effectiveDepartmentId); return extra.length ? <span className={ui.cellSub}>+ {extra.map((d) => depName.get(d) ?? d).join(', ')}</span> : null; })()}</td>
                     <td>{!policy ? <Tag tone="neutral">{m.access.manage.noPolicy}</Tag> : policy.restricted ? policy.allowedRoles.map((r) => m.roles[r]).join(', ') : <Tag tone="ok">{m.access.manage.open}</Tag>}</td>
                     <td>{policy ? fill(m.access.hours, { days: policy.days.map((x) => m.daysShort[x as keyof typeof m.daysShort]).join(' '), open: hhmm(policy.openMin), close: hhmm(policy.closeMin) }) : '—'}</td>
                     {admin ? <td><PolicyEdit lab={{ id: lab.id, name: `${lab.buildingCode} ${lab.name}` }} policy={policy} departments={deps.items} /></td> : null}

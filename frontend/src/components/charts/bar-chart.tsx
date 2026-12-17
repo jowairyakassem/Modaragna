@@ -69,7 +69,7 @@ export function BarChart({
               <line key={f} x1={pad.l} x2={W - pad.r} y1={y(f * yMax)} y2={y(f * yMax)} />
             ))}
           </g>
-          {[0, 0.5, 1].map((f) => (
+          {[0, 0.5, 1].filter((f, i, all) => all.findIndex((g) => formatY(g * yMax) === formatY(f * yMax)) === i).map((f) => (
             <text key={f} className={s.axis} x={pad.l - 8} y={y(f * yMax) + 4} textAnchor="end">
               {formatY(f * yMax)}
             </text>

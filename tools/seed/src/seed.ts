@@ -22,6 +22,7 @@ import { normalizedTerms } from '../../../services/search-service/src/retrieval.
 import { sentences } from '../../../services/search-service/src/text.ts';
 import { instant, local } from '../../../services/attendance-service/src/clock.ts';
 import { seedSmartCampus } from './smart-campus.ts';
+import { seedDemoHistory } from './demo-history.ts';
 import { BUILDINGS, COURSES, OFFLINE_AREA, PASSWORD, SESSIONS, SPACES, STAFF, STUDENTS } from './data.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -74,6 +75,7 @@ async function main() {
   if (existing!.n > 0) {
     // An older demo database: add only the smart campus data, keeping everything already there.
     await seedSmartCampus(db, pw, log);
+    await seedDemoHistory(db, log);
     console.log('The database already has users. Run with --reset to replace everything with fresh demo data.');
     return;
   }
@@ -270,6 +272,7 @@ async function main() {
       returning id`;
     if (publish) await index(String(m!.id), id, courseIds[c.code]!, c.lecture, date, content, transcript);
   }
+  await seedDemoHistory(db, log);
   log(`${COURSES.length} sample lectures with minutes (3 published, 1 waiting for review)`);
 
   console.log(`\nDone. Sign in at ${process.env.PUBLIC_APP_URL ?? 'http://localhost:3000'} with, for example:`);

@@ -155,14 +155,20 @@ export function Empty({ icon, title, children, action }: { icon?: ReactNode; tit
   );
 }
 
-export function Stat({ label, value, note }: { label: ReactNode; value: ReactNode; note?: ReactNode }) {
-  return (
-    <div className={s.stat}>
-      <span className={s.statLabel}>{label}</span>
+/** A headline number. Tone colours the icon only, and the value when it is bad; the label always says what it is. */
+export function Stat({ label, value, note, icon, tone, href }: { label: ReactNode; value: ReactNode; note?: ReactNode; icon?: ReactNode; tone?: 'ok' | 'warn' | 'bad'; href?: string }) {
+  const body = (
+    <>
+      <span className={s.statHead}>
+        <span className={s.statLabel}>{label}</span>
+        {icon ? <span className={s.statIcon} aria-hidden>{icon}</span> : null}
+      </span>
       <span className={s.statValue}>{value}</span>
       {note ? <span className={s.statNote}>{note}</span> : null}
-    </div>
+    </>
   );
+  const cls = cx(s.stat, tone && s[`stat_${tone}`]);
+  return href ? <Link href={href} className={cx(cls, s.statLink)}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 export const ui = s;

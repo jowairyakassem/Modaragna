@@ -59,7 +59,8 @@ export function LineChart({
 
   const x = (t: number) => pad.l + ((t - tMin) / Math.max(1, tMax - tMin)) * (W - pad.l - pad.r);
   const y = (v: number) => pad.t + (1 - v / yMax) * (H - pad.t - pad.b);
-  const ticksY = [0, 0.25, 0.5, 0.75, 1].map((f) => f * yMax);
+  // Small counts would print the same rounded label twice (1, 1); keep only ticks with distinct labels.
+  const ticksY = [0, 0.25, 0.5, 0.75, 1].map((f) => f * yMax).filter((v, i, all) => all.findIndex((w) => formatY(w) === formatY(v)) === i);
   const tickCount = Math.min(6, ts.length);
   const ticksX = Array.from({ length: tickCount }, (_, i) => tMin + ((tMax - tMin) * i) / Math.max(1, tickCount - 1));
 

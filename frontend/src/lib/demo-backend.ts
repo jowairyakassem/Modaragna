@@ -96,7 +96,9 @@ async function prepareDatabase() {
     // A demo seeded before the smart campus features gets only the new data added; nothing is wiped.
     const [dept] = await sql`select to_regclass('campus.departments') as t`;
     const noDepartments = !dept?.t || (await sql`select count(*)::int as n from campus.departments`)[0]!.n === 0;
-    if (empty || noDepartments) await load('tools/seed/src/index.mjs');
+    const [reqs] = await sql`select to_regclass('allocation.room_requests') as t`;
+    const noHistory = !reqs?.t || (await sql`select count(*)::int as n from allocation.room_requests`)[0]!.n === 0;
+    if (empty || noDepartments || noHistory) await load('tools/seed/src/index.mjs');
     await sql`select pg_advisory_unlock(424242)`;
   } finally {
     await sql.end({ timeout: 5 });

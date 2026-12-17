@@ -5,6 +5,7 @@ import { requireRole } from '@/lib/session';
 import { serverFetch, tryServerFetch } from '@/lib/api-server';
 import { fill } from '@/lib/format';
 import { pick } from '@/lib/pick';
+import { BellRing, Building2, CalendarClock, CheckCircle2, DoorClosed, Gauge, Inbox, ShieldX, Wrench } from 'lucide-react';
 import { ButtonLink, Empty, Input, Notice, PageHeader, Panel, Select, Stat, Tag, ui } from '@/components/ui';
 import { BarChart } from '@/components/charts/bar-chart';
 import { Meter, StatusTag, hhmm } from '@/components/ops/bits';
@@ -48,11 +49,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <>
         <PageHeader title={m.dash.title} lead={m.dash.leadOwn} actions={<ButtonLink href="/requests/new" variant="primary">{m.dash.own.newRequest}</ButtonLink>} />
         <div className={s.stack}>
-          <div className={s.kpis}>
-            <Stat label={m.dash.own.open} value={own.counts.open} />
-            <Stat label={m.dash.own.approved} value={own.counts.approved} />
-            <Stat label={m.dash.own.rejected} value={own.counts.rejected} />
-            <Stat label={m.dash.own.labs} value={labs ? labs.items.filter((l) => l.eligible).length : '—'} />
+          <div className={`${s.kpis} ${s.kpis4}`}>
+            <Stat icon={<Inbox size={16} />} label={m.dash.own.open} value={own.counts.open} href="/requests" />
+            <Stat icon={<CheckCircle2 size={16} />} tone="ok" label={m.dash.own.approved} value={own.counts.approved} href="/requests" />
+            <Stat icon={<DoorClosed size={16} />} label={m.dash.own.rejected} value={own.counts.rejected} href="/requests" />
+            <Stat icon={<Building2 size={16} />} label={m.dash.own.labs} value={labs ? labs.items.filter((l) => l.eligible).length : '—'} href="/access" />
           </div>
           <div className={s.colsEven}>
             <Panel title={m.dash.own.sessions} flush>
@@ -81,7 +82,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               )}
             </Panel>
           </div>
-          <Panel title={m.dash.own.labs} flush actions={<ButtonLink href="/access" size="small">{m.nav.labs}</ButtonLink>}>
+          <Panel title={m.nav.labs} flush actions={<ButtonLink href="/access" size="small">{m.nav.labs}</ButtonLink>}>
             {!labs || labs.items.length === 0 ? <p className={s.muted} style={{ padding: '1rem 1.25rem' }}>{m.dash.own.noLabs}</p> : (
               <ul className={s.list}>
                 {labs.items.map((l) => (
@@ -106,16 +107,33 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const d = await serverFetch<Campus>('report', `/insights/campus?${q}`);
   const k = d.kpis;
   const val = (v: number | null | undefined, fmt: (n: number) => string = (n) => f.number(n)) => (v === null || v === undefined ? '—' : fmt(v));
-  const top = d.utilisation.rows.filter((r) => r.percent !== null).slice(0, 8);
-  const bottom = d.utilisation.rows.filter((r) => r.percent !== null).slice(-8).reverse();
+  // With ten rooms or fewer, one ranked list says it all; with more, the five at each end.
+  const rated = d.utilisation.rows.filter((r) => r.percent !== null);
+  const split = rated.length > 10;
+  const top = rated.slice(0, 5);
+  const bottom = rated.slice(-5).reverse();
   const hours = [...new Set(d.peak.map((p) => p.hour))].sort((a, b) => a - b);
   const maxPeak = Math.max(1, ...d.peak.map((p) => p.rooms));
   const roomLabel = (r: UtilRow) => `${r.buildingCode} ${pick(locale, r.name, r.nameAr)}`;
+  const RankList = ({ rows }: { rows: UtilRow[] }) => (
+    <ol className={s.rank}>
+      {rows.map((r) => (
+        <li key={r.roomId}>
+          <div className={s.rankHead}>
+            <span className={s.rankName}>{roomLabel(r)} {r.status !== 'available' ? <StatusTag value={r.status}>{m.shared.roomStatus[r.status as 'available']}</StatusTag> : null}</span>
+            <span className={s.muted}>{fill(m.shared.hours, { n: f.number(r.scheduledHours + r.bookedHours) })}</span>
+          </div>
+          <Meter value={r.percent} label={roomLabel(r)} />
+        </li>
+      ))}
+    </ol>
+  );
+  const noRequests = d.requests.weekly.every((w) => w.n === 0);
   return (
     <>
-      <PageHeader title={m.dash.title} lead={m.dash.leadCampus} />
+      <PageHeader title={m.dash.title} lead={m.dash.leadCampus} actions={<ButtonLink href="/requests" variant="primary">{m.nav.requests}</ButtonLink>} />
       <div className={s.stack}>
-        <form className={s.toolbar} method="get" role="search" style={{ marginBlockEnd: 0 }}>
+        <form className={s.filters} method="get" role="search" aria-label={m.dash.filters}>
           <div><label className={ui.label} htmlFor="d-from">{m.dash.from}</label><Input id="d-from" name="from" type="date" defaultValue={d.period.from} /></div>
           <div><label className={ui.label} htmlFor="d-to">{m.dash.to}</label><Input id="d-to" name="to" type="date" defaultValue={d.period.to} /></div>
           <div>
@@ -154,20 +172,20 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               {d.options.labs.map((x) => <option key={x.id} value={x.id}>{x.buildingCode} {x.name}</option>)}
             </Select>
           </div>
-          <div className={s.row} style={{ alignSelf: 'end' }}>
+          <div className={s.filterActions}>
             <button type="submit" className={`${ui.btn} ${ui.primary}`}>{m.shared.apply}</button>
             <Link href="/dashboard" className={`${ui.btn} ${ui.ghost}`}>{m.shared.reset}</Link>
           </div>
         </form>
         {d.unavailable.length ? <Notice tone="warn">{fill(m.shared.sourceDown, { sources: d.unavailable.join(', ') })}</Notice> : null}
-        <div className={s.kpis}>
-          <Stat label={m.dash.kpi.rooms} value={val(k.rooms)} note={`${val(k.available)} ${m.dash.kpi.available.toLowerCase()}`} />
-          <Stat label={m.dash.kpi.outOfService} value={val((k.unavailable ?? 0) + (k.maintenance ?? 0))} note={`${val(k.openMaintenance)} ${m.dash.kpi.openMaintenance.toLowerCase()}`} />
-          <Stat label={m.dash.kpi.utilisation} value={val(k.averageUtilisation, (n) => `${f.number(n)}%`)} />
-          <Stat label={m.dash.kpi.openRequests} value={val(k.openRequests)} note={`${val(k.urgentRequests)} ${m.dash.kpi.urgent.toLowerCase()}`} />
-          <Stat label={m.dash.kpi.approvalRate} value={val(k.approvalRate, (n) => `${f.number(n)}%`)} note={k.avgDecisionHours === null ? undefined : `${m.dash.kpi.decisionHours}: ${fill(m.shared.hours, { n: f.number(k.avgDecisionHours!) })}`} />
-          <Stat label={m.dash.kpi.accessDenied} value={val(k.accessDenied)} note={`${val(k.accessGranted)} ${m.dash.kpi.accessGranted.toLowerCase()}`} />
-          <Stat label={m.dash.kpi.openAlerts} value={val(k.openAlerts)} note={`${val(k.criticalAlerts)} ${m.dash.kpi.critical.toLowerCase()}`} />
+        <div className={`${s.kpis} ${s.kpis4}`}>
+          <Stat icon={<Building2 size={16} />} label={m.dash.kpi.rooms} value={val(k.rooms)} note={`${val(k.available)} ${m.dash.kpi.available.toLowerCase()}`} />
+          <Stat icon={<Wrench size={16} />} tone={(k.unavailable ?? 0) + (k.maintenance ?? 0) > 0 ? 'warn' : undefined} label={m.dash.kpi.outOfService} value={val((k.unavailable ?? 0) + (k.maintenance ?? 0))} note={`${val(k.openMaintenance)} ${m.dash.kpi.openMaintenance.toLowerCase()}`} href="/maintenance" />
+          <Stat icon={<Gauge size={16} />} label={m.dash.kpi.utilisation} value={val(k.averageUtilisation, (n) => `${f.number(n)}%`)} />
+          <Stat icon={<Inbox size={16} />} tone={(k.urgentRequests ?? 0) > 0 ? 'warn' : undefined} label={m.dash.kpi.openRequests} value={val(k.openRequests)} note={`${val(k.urgentRequests)} ${m.dash.kpi.urgent.toLowerCase()}`} href="/requests" />
+          <Stat icon={<CalendarClock size={16} />} tone="ok" label={m.dash.kpi.approvalRate} value={val(k.approvalRate, (n) => `${f.number(n)}%`)} note={k.avgDecisionHours === null ? undefined : `${m.dash.kpi.decisionHours}: ${fill(m.shared.hours, { n: f.number(k.avgDecisionHours!) })}`} />
+          <Stat icon={<ShieldX size={16} />} tone={(k.accessDenied ?? 0) > 0 ? 'warn' : undefined} label={m.dash.kpi.accessDenied} value={val(k.accessDenied)} note={`${val(k.accessGranted)} ${m.dash.kpi.accessGranted.toLowerCase()}`} href="/access/log" />
+          <Stat icon={<BellRing size={16} />} tone={(k.criticalAlerts ?? 0) > 0 ? 'bad' : (k.openAlerts ?? 0) > 0 ? 'warn' : undefined} label={m.dash.kpi.openAlerts} value={val(k.openAlerts)} note={`${val(k.criticalAlerts)} ${m.dash.kpi.critical.toLowerCase()}`} href="/alerts" />
         </div>
         <Panel title={m.dash.insights} description={m.dash.insightsLead}>
           {d.insights.length === 0 ? <p className={s.muted}>{m.dash.noInsights}</p> : (
@@ -179,26 +197,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           )}
         </Panel>
         <Panel title={m.dash.utilisation} description={fill(m.dash.utilisationLead, { start: hhmm(d.openHours.start), end: hhmm(d.openHours.end), days: d.openHours.days.length })}>
-          <div className={s.colsEven}>
-            <div>
-              <h3 className={s.itemTitle}>{m.dash.mostUsed}</h3>
-              {top.length === 0 ? <Empty title={m.common.notAvailable} /> : top.map((r) => (
-                <div key={r.roomId} style={{ marginBlock: '0.5rem' }}>
-                  <div className={s.spread}><span>{roomLabel(r)}</span><span className={s.muted}>{fill(m.shared.hours, { n: f.number(r.scheduledHours + r.bookedHours) })}</span></div>
-                  <Meter value={r.percent} label={roomLabel(r)} />
-                </div>
-              ))}
+          {rated.length === 0 ? <Empty title={m.common.notAvailable} /> : split ? (
+            <div className={s.colsEven}>
+              <div>
+                <h3 className={s.sectionTitle}>{m.dash.mostUsed}</h3>
+                <RankList rows={top} />
+              </div>
+              <div>
+                <h3 className={s.sectionTitle}>{m.dash.leastUsed}</h3>
+                <RankList rows={bottom} />
+              </div>
             </div>
-            <div>
-              <h3 className={s.itemTitle}>{m.dash.leastUsed}</h3>
-              {bottom.length === 0 ? <Empty title={m.common.notAvailable} /> : bottom.map((r) => (
-                <div key={r.roomId} style={{ marginBlock: '0.5rem' }}>
-                  <div className={s.spread}><span>{roomLabel(r)} {r.status !== 'available' ? <StatusTag value={r.status}>{m.shared.roomStatus[r.status as 'available']}</StatusTag> : null}</span><span className={s.muted}>{fill(m.shared.hours, { n: f.number(r.scheduledHours + r.bookedHours) })}</span></div>
-                  <Meter value={r.percent} label={roomLabel(r)} />
-                </div>
-              ))}
-            </div>
-          </div>
+          ) : (
+            <>
+              <h3 className={s.sectionTitle}>{m.dash.allRooms}</h3>
+              <div className={s.colsEven}>
+                <RankList rows={rated.slice(0, Math.ceil(rated.length / 2))} />
+                <RankList rows={rated.slice(Math.ceil(rated.length / 2))} />
+              </div>
+            </>
+          )}
         </Panel>
         <div className={s.colsEven}>
           <Panel title={m.dash.buildings} flush>
@@ -219,7 +237,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </div>
           </Panel>
           <Panel title={m.dash.requestsWeekly}>
-            <BarChart data={d.requests.weekly.map((w) => ({ label: f.dateShort(`${w.week}T12:00:00Z`), v: w.n }))} ariaLabel={m.dash.requestsWeekly} valueLabel={m.nav.requests} height={180} />
+            {noRequests ? <Empty icon={<Inbox size={20} />} title={m.dash.noRequestsPeriod} /> : (
+              <BarChart data={d.requests.weekly.map((w) => ({ label: f.dateShort(`${w.week}T12:00:00Z`), v: w.n }))} ariaLabel={m.dash.requestsWeekly} valueLabel={m.nav.requests} height={180} />
+            )}
             <div className={s.chips} style={{ marginBlockStart: '0.75rem' }}>
               {d.requests.byStatus.map((x) => <StatusTag key={x.key} value={x.key}>{m.req.status[x.key as keyof typeof m.req.status] ?? x.key}: {x.n}</StatusTag>)}
             </div>
@@ -249,7 +269,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <ul className={s.list}>
                 {d.requests.urgent.map((r) => (
                   <li key={r.id} className={s.spread}>
-                    <span><Link href={`/requests/${r.id}`} className={s.itemTitle}>{r.requesterName}</Link><span className={s.itemMeta}> · {m.req.purposes[r.purpose as keyof typeof m.req.purposes]} · {f.dateTime(r.startsAt)}</span></span>
+                    <span><Link href={`/requests/${r.id}`} className={s.itemTitle}>{r.requesterName}</Link><span className={s.itemMeta}>{m.req.purposes[r.purpose as keyof typeof m.req.purposes]} · {f.dateTime(r.startsAt)} · {fill(m.dash.students, { n: f.number(r.students) })}</span></span>
                     <Tag tone="bad">{f.number(r.priorityScore)}</Tag>
                   </li>
                 ))}
